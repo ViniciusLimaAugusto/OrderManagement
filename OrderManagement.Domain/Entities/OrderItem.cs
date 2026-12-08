@@ -69,7 +69,7 @@ public class OrderItem
     {
         ValidateQuantity(quantity);
 
-        _ = quantity - Quantity;
+        _ = UnitPrice * quantity;
 
         if (Quantity == quantity)
         {
