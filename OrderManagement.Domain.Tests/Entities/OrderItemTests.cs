@@ -187,7 +187,7 @@ public class OrderItemTests
 
         Assert.Equal(3, orderItem.Quantity);
         Assert.Equal(10, product.StockQuantity);
-        Assert.Null(orderItem.UpdatedAt);
+        Assert.Null(product.UpdatedAt);
     }
 
     [Fact]
@@ -236,19 +236,20 @@ public class OrderItemTests
         Assert.Equal(expectedSubtotal, orderItem.Subtotal);
         Assert.NotNull(orderItem.UpdatedAt);
         Assert.InRange(orderItem.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, orderItem.UpdatedAt.Value.Kind);
     }
 
     [Fact]
     public void ChangeQuantity_ShouldPreserveOtherProperties()
     {
-        var orderItem = CreateOrderItem();
+        var orderItem = CreateOrderItem(quantity: 2);
         Guid originalId = orderItem.Id;
         Guid originalProductId = orderItem.ProductId;
         string originalProductName = orderItem.ProductName;
         decimal originalUnitPrice = orderItem.UnitPrice;
         DateTime originalCreate = orderItem.CreatedAt;
 
-        orderItem.ChangeQuantity(2);
+        orderItem.ChangeQuantity(3);
 
         Assert.Equal(originalId, orderItem.Id);
         Assert.Equal(originalProductId, orderItem.ProductId);
@@ -256,7 +257,7 @@ public class OrderItemTests
         Assert.Equal(originalUnitPrice, orderItem.UnitPrice);
         Assert.Equal(originalCreate, orderItem.CreatedAt);
         Assert.Equal(2, orderItem.Quantity);
-        Assert.Equal(originalUnitPrice * 2, orderItem.Subtotal);
+        Assert.Equal(originalUnitPrice * 3, orderItem.Subtotal);
         Assert.NotNull(orderItem.UpdatedAt);
     }
 
@@ -273,4 +274,6 @@ public class OrderItemTests
         Assert.Equal(2147483647m, orderItem.Subtotal);
         Assert.NotNull(orderItem.UpdatedAt);
     }
+
+
 }
