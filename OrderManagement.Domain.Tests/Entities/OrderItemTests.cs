@@ -256,7 +256,8 @@ public class OrderItemTests
         Assert.Equal(originalProductName, orderItem.ProductName);
         Assert.Equal(originalUnitPrice, orderItem.UnitPrice);
         Assert.Equal(originalCreate, orderItem.CreatedAt);
-        Assert.Equal(2, orderItem.Quantity);
+        Assert.Equal(3, orderItem.Quantity);
+        Assert.Equal(450m, orderItem.Subtotal);
         Assert.Equal(originalUnitPrice * 3, orderItem.Subtotal);
         Assert.NotNull(orderItem.UpdatedAt);
     }
