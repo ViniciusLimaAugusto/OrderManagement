@@ -150,14 +150,19 @@ public class CustomerTests
         Assert.Equal(beforeChange, customer.UpdatedAt);
     }
 
-    [Fact]
-    public void ChangeName_ShouldNotUpdateCustomer_WhenNameIsSame()
+    [Theory]
+    [InlineData("John Doe")]
+    [InlineData("  John Doe  ")]
+    [InlineData("  John Doe")]
+    [InlineData("John Doe  ")]
+
+    public void ChangeName_ShouldNotUpdateCustomer_WhenNormalizedNameIsSame(string name)
     {
         var customer = CreateCustomer();
         string originalName = customer.Name;
         DateTime? updateDate = customer.UpdatedAt;
 
-        customer.ChangeName(originalName);
+        customer.ChangeName(name);
 
         Assert.Equal(originalName, customer.Name);
         Assert.Equal(updateDate, customer.UpdatedAt);
@@ -176,6 +181,21 @@ public class CustomerTests
         Assert.Equal("name", exception.ParamName);
         Assert.Equal("Jane Doe", customer.Name);
         Assert.Equal(beforeInvalidChange, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeName_ShouldPreserveTimestamp_WhenSameNameIsProvidedAfterUpdate()
+    {
+        var customer = CreateCustomer();
+        customer.ChangeName("Jane Doe");
+        DateTime? beforeSameChange = customer.UpdatedAt;
+
+        Assert.NotNull(beforeSameChange);
+
+        customer.ChangeName("  Jane Doe  ");
+
+        Assert.Equal("Jane Doe", customer.Name);
+        Assert.Equal(beforeSameChange, customer.UpdatedAt);
     }
 
     [Theory]
@@ -220,14 +240,18 @@ public class CustomerTests
         Assert.Equal(beforeChange, customer.UpdatedAt);
     }
 
-    [Fact]
-    public void ChangeEmail_ShouldNotUpdateCustomer_WhenEmailIsSame()
+    [Theory]
+    [InlineData("john.doe@example.com")]
+    [InlineData("  john.doe@example.com  ")]
+    [InlineData("JOHN.DOE@EXAMPLE.COM")]
+    [InlineData("  JOHN.DOE@EXAMPLE.COM  ")]
+    public void ChangeEmail_ShouldNotUpdateCustomer_WhenNormalizedEmailIsSame(string email)
     {
         var customer = CreateCustomer();
         string originalEmail = customer.Email;
         DateTime? updateDate = customer.UpdatedAt;
 
-        customer.ChangeEmail(originalEmail);
+        customer.ChangeEmail(email);
 
         Assert.Equal(originalEmail, customer.Email);
         Assert.Equal(updateDate, customer.UpdatedAt);
@@ -249,6 +273,21 @@ public class CustomerTests
         Assert.Equal(beforeInvalidChange, customer.UpdatedAt);
     }
 
+    [Fact]
+    public void ChangeEmail_ShouldPreserveTimestamp_WhenSameEmailIsProvidedAfterUpdate()
+    {
+        var customer = CreateCustomer();
+        customer.ChangeEmail("john@email.com");
+        DateTime? beforeSameChange = customer.UpdatedAt;
+
+        Assert.NotNull(beforeSameChange);
+
+        customer.ChangeEmail("  john@email.com  ");
+
+        Assert.Equal("john@email.com", customer.Email);
+        Assert.Equal(beforeSameChange, customer.UpdatedAt);
+    }
+
     [Theory]
     [InlineData("123-456-7890")]
     [InlineData("  123-456-7890  ")]
@@ -266,14 +305,18 @@ public class CustomerTests
         Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
     }
 
-    [Fact]
-    public void ChangePhone_ShouldNotUpdateCustomer_WhenPhoneIsSame()
+    [Theory]
+    [InlineData("123-456-7890")]
+    [InlineData("  123-456-7890  ")]
+    [InlineData("  123-456-7890")]
+    [InlineData("123-456-7890  ")]
+    public void ChangePhone_ShouldNotUpdateCustomer_WhenNormalizedPhoneIsSame(string phone)
     {
         var customer = CreateCustomer(phone: "123-456-7890");
         string? originalPhone = customer.Phone;
         DateTime? updateDate = customer.UpdatedAt;
 
-        customer.ChangePhone(originalPhone);
+        customer.ChangePhone(phone);
 
         Assert.Equal(originalPhone, customer.Phone);
         Assert.Equal(updateDate, customer.UpdatedAt);
@@ -297,5 +340,35 @@ public class CustomerTests
         Assert.NotNull(customer.UpdatedAt);
         Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
         Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ChangePhone_ShouldNotUpdateCustomer_WhenPhoneIsAlreadyNull(string? phone)
+    {
+        var customer = CreateCustomer();
+        DateTime? updateDate = customer.UpdatedAt;
+
+        customer.ChangePhone(phone);
+
+        Assert.Null(customer.Phone);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangePhone_ShouldPreserveTimestamp_WhenSamePhoneIsProvidedAfterUpdate()
+    {
+        var customer = CreateCustomer();
+        customer.ChangePhone("123-456-7890");
+        DateTime? beforeSameChange = customer.UpdatedAt;
+
+        Assert.NotNull(beforeSameChange);
+
+        customer.ChangePhone("  123-456-7890  ");
+
+        Assert.Equal("123-456-7890", customer.Phone);
+        Assert.Equal(beforeSameChange, customer.UpdatedAt);
     }
 }
