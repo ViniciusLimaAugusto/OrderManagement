@@ -37,7 +37,7 @@ public class OrderItem
 
     private static void ValidateQuantity(int quantity)
     {
-        if (quantity <= 0 || quantity >= int.MaxValue)
+        if (quantity <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be a positive integer.");
         }
@@ -68,6 +68,8 @@ public class OrderItem
     public void ChangeQuantity(int quantity)
     {
         ValidateQuantity(quantity);
+
+        _ = quantity - Quantity;
 
         if (Quantity == quantity)
         {
