@@ -198,6 +198,26 @@ public class CustomerTests
         Assert.Equal(beforeSameChange, customer.UpdatedAt);
     }
 
+    [Fact]
+    public void ChangeName_ShouldUpdateName_WhenCustomerIsInactive()
+    {
+        var customer = CreateCustomer();
+
+        customer.Deactivate();
+        
+        DateTime beforeChange = DateTime.UtcNow;
+        
+        customer.ChangeName("Jane Doe");
+        
+        DateTime afterChange = DateTime.UtcNow;
+        
+        Assert.Equal("Jane Doe", customer.Name);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+        Assert.False(customer.IsActive);
+    }
+
     [Theory]
     [InlineData("valid@email.com")]
     [InlineData("VALID@EMAIL.COM")]
@@ -288,6 +308,25 @@ public class CustomerTests
         Assert.Equal(beforeSameChange, customer.UpdatedAt);
     }
 
+    [Fact]
+    public void ChangeEmail_ShouldUpdateEmail_WhenCustomerIsInactive()
+    {
+        var customer = CreateCustomer();
+        customer.Deactivate();
+
+        DateTime beforeChange = DateTime.UtcNow;
+
+        customer.ChangeEmail("jane@email.com");
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Equal("jane@email.com", customer.Email);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+        Assert.False(customer.IsActive);
+    }
+
     [Theory]
     [InlineData("123-456-7890")]
     [InlineData("  123-456-7890  ")]
@@ -370,5 +409,93 @@ public class CustomerTests
 
         Assert.Equal("123-456-7890", customer.Phone);
         Assert.Equal(beforeSameChange, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangePhone_ShouldUpdatePhone_WhenCustomerIsInactive()
+    {
+        var customer = CreateCustomer();
+        
+        customer.Deactivate();
+        
+        DateTime beforeChange = DateTime.UtcNow;
+        
+        customer.ChangePhone("987-654-3210");
+        
+        DateTime afterChange = DateTime.UtcNow;
+        
+        Assert.Equal("987-654-3210", customer.Phone);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+        Assert.False(customer.IsActive);
+    }
+
+    [Fact]
+    public void Activate_ShouldActivateCustomer_WhenCustomerIsInactive()
+    {
+        var customer = CreateCustomer();
+        customer.Deactivate();
+        DateTime beforeActivation = DateTime.UtcNow;
+
+        Assert.False(customer.IsActive);
+
+        customer.Activate();
+
+        DateTime afterActivation = DateTime.UtcNow;
+
+        Assert.True(customer.IsActive);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeActivation, afterActivation);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Fact]
+    public void Activate_ShouldNotUpdateCustomer_WhenCustomerIsAlreadyActive()
+    {
+        var customer = CreateCustomer();
+        DateTime? updateDate = customer.UpdatedAt;
+
+        customer.Activate();
+        
+        Assert.True(customer.IsActive);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void Deactivate_ShouldDeactivateCustomer_WhenCustomerIsActive()
+    {
+        var customer = CreateCustomer();
+        DateTime beforeDeactivation = DateTime.UtcNow;
+       
+        Assert.True(customer.IsActive);
+        
+        customer.Deactivate();
+        
+        DateTime afterDeactivation = DateTime.UtcNow;
+        
+        Assert.False(customer.IsActive);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeDeactivation, afterDeactivation);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Fact]
+    public void Deactivate_ShouldNotUpdateCustomer_WhenCustomerIsAlreadyInactive()
+    {
+        var customer = CreateCustomer();
+
+        customer.Deactivate();
+        
+        DateTime? updateDate = customer.UpdatedAt;
+
+        Assert.False(customer.IsActive);
+        Assert.NotNull(updateDate);
+
+        customer.Deactivate();
+        
+        Assert.False(customer.IsActive);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+
     }
 }
