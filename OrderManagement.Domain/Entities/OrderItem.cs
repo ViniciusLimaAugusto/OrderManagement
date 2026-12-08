@@ -69,12 +69,12 @@ public class OrderItem
     {
         ValidateQuantity(quantity);
 
-        _ = UnitPrice * quantity;
-
         if (Quantity == quantity)
         {
             return;
         }
+
+        _ = UnitPrice * quantity;
 
         Quantity = quantity;
         UpdateTimestamp();
