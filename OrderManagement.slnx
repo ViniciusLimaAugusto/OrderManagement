@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OrderManagement.Domain.Tests/OrderManagement.Domain.Tests.csproj" Id="82c94f8c-3684-4e78-85bc-aa515b26907b" />
+  <Project Path="OrderManagement.Domain/OrderManagement.Domain.csproj" />
+</Solution>

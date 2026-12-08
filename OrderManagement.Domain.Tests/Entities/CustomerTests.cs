@@ -1,0 +1,253 @@
+﻿using OrderManagement.Domain.Entities;
+
+namespace OrderManagement.Domain.Tests.Entities;
+
+public class CustomerTests
+{
+    private static Customer CreateCustomer(string? name = "John Doe", string? email = "john.doe@example.com", string? phone = null)
+    {
+        return new Customer(name!, email!, phone);
+    }
+
+    [Fact]
+    public void Constructor_ShouldCreateValidCustomer()
+    {
+        string name = "John Doe";
+        string email = "john.doe@example.com";
+        string? phone = "123-456-7890";
+        DateTime beforeCreateTime = DateTime.UtcNow;
+
+        var customer = CreateCustomer(name, email, phone);
+
+        DateTime afterCreateTime = DateTime.UtcNow;
+
+        Assert.NotEqual(Guid.Empty, customer.Id);
+        Assert.Equal(name, customer.Name);
+        Assert.Equal(email, customer.Email);
+        Assert.Equal(phone, customer.Phone);
+        Assert.True(customer.IsActive);
+        Assert.InRange(customer.CreatedAt, beforeCreateTime, afterCreateTime);
+        Assert.Equal(DateTimeKind.Utc, customer.CreatedAt.Kind);
+        Assert.Null(customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void Constructor_ShouldGenerateDifferentIds_ForDifferentCustomers()
+    {       
+        var customer1 = CreateCustomer();
+        var customer2 = CreateCustomer();
+
+        Assert.NotEqual(customer1.Id, customer2.Id);
+    }
+
+    [Fact]
+    public void Constructor_ShouldSetPhoneToNull_WhenPhoneIsNotProvided()
+    {
+
+        var customer = new Customer("John Doe", "john.doe@example.com");
+        Assert.Null(customer.Phone);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Constructor_ShouldThrowArgumentException_WhenNameIsNullOrEmpty(string? invalidName)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => CreateCustomer(name: invalidName));
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("invalid-email")]
+    [InlineData(null)]
+    [InlineData("@email.com")]
+    [InlineData("cliente@")]
+    [InlineData("John <john@email.com>")]
+    [InlineData("<john@email.com>")]
+    public void Constructor_ShouldThrowArgumentException_WhenEmailIsInvalid(string? invalidEmail)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => CreateCustomer(email: invalidEmail));
+        Assert.Equal("email", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ShouldTrimName_WhenNameContainsLeadingOrTrailingSpaces()
+    {
+        string name = "  John Doe  ";
+        var customer = CreateCustomer(name: name);
+
+        Assert.Equal("John Doe", customer.Name);
+    }
+
+    [Theory]
+    [InlineData("JOHN.DOE@EXAMPLE.COM")]
+    [InlineData("john.doe@EXAMPLE.COM")]
+    [InlineData("  john.doe@example.com  ")]
+    [InlineData("  JOHN.DOE@EXAMPLE.COM  ")]
+    public void Constructor_ShouldNormalizeEmail(string email)
+    {
+        var customer = CreateCustomer(email: email);
+
+        Assert.Equal("john.doe@example.com", customer.Email);
+
+    }
+
+    [Fact]
+    public void Constructor_ShouldTrimPhone_WhenPhoneContainsLeadingOrTrailingSpaces()
+    {
+        string phone = "  123-456-7890  ";
+        var customer = CreateCustomer(phone: phone);
+
+        Assert.Equal("123-456-7890", customer.Phone);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Constructor_ShouldSetPhoneToNull_WhenPhoneIsNullOrWhiteSpace(string? phone)
+    {
+        var customer = CreateCustomer(phone: phone);
+        Assert.Null(customer.Phone);
+    }
+
+    [Theory]
+    [InlineData("Jane Doe")]
+    [InlineData("  Jane Doe  ")]
+
+    public void ChangeName_ShouldUpdateName_WhenValidNameIsProvided(string name)
+    {
+        var customer = CreateCustomer();
+        DateTime beforeChange = DateTime.UtcNow;
+
+        customer.ChangeName(name);
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Equal("Jane Doe", customer.Name);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ChangeName_ShouldThrowArgumentException_WhenNameIsInvalid(string invalidName)
+    {
+        var customer = CreateCustomer();
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeName(invalidName));
+        Assert.Equal("name", exception.ParamName);
+        Assert.Null(customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeName_ShouldNotUpdateCustomer_WhenNameIsSame()
+    {
+        var customer = CreateCustomer();
+        string originalName = customer.Name;
+        DateTime? updateDate = customer.UpdatedAt;
+
+        customer.ChangeName(originalName);
+
+        Assert.Equal(originalName, customer.Name);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("valid@email.com")]
+    [InlineData("VALID@EMAIL.COM")]
+    [InlineData("    valid@email.com    ")]
+    [InlineData("  VALID@EMAIL.COM  ")]
+    public void ChangeEmail_ShouldUpdateEmail_WhenValidEmailIsProvided(string email)
+    {
+        var customer = CreateCustomer();
+        DateTime beforeChange = DateTime.UtcNow;
+        customer.ChangeEmail(email);
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Equal("valid@email.com", customer.Email);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("invalid-email")]
+    public void ChangeEmail_ShouldThrowArgumentException_WhenEmailIsInvalid(string invalidEmail)
+    {
+        var customer = CreateCustomer();
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeEmail(invalidEmail));
+        Assert.Equal("email", exception.ParamName);
+        Assert.Null(customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeEmail_ShouldNotUpdateCustomer_WhenEmailIsSame()
+    {
+        var customer = CreateCustomer();
+        string originalEmail = customer.Email;
+        DateTime? updateDate = customer.UpdatedAt;
+
+        customer.ChangeEmail(originalEmail);
+
+        Assert.Equal(originalEmail, customer.Email);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("123-456-7890")]
+    [InlineData("  123-456-7890  ")]
+    public void ChangePhone_ShouldUpdatePhone_WhenValidPhoneIsProvided(string phone)
+    {
+        var customer = CreateCustomer();
+        DateTime beforeChange = DateTime.UtcNow;
+        customer.ChangePhone(phone);
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Equal("123-456-7890", customer.Phone);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+
+    [Fact]
+    public void ChangePhone_ShouldNotUpdateCustomer_WhenPhoneIsSame()
+    {
+        var customer = CreateCustomer(phone: "123-456-7890");
+        string? originalPhone = customer.Phone;
+        DateTime? updateDate = customer.UpdatedAt;
+
+        customer.ChangePhone(originalPhone);
+
+        Assert.Equal(originalPhone, customer.Phone);
+        Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ChangePhone_ShouldRemovePhone_WhenPhoneIsNullOrWhiteSpace(string? phone)
+    {
+       
+        var customer = CreateCustomer(phone: "123-456-7890");
+        DateTime beforeChange = DateTime.UtcNow;
+
+        customer.ChangePhone(phone);
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Null(customer.Phone);
+        Assert.NotNull(customer.UpdatedAt);
+        Assert.InRange(customer.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, customer.UpdatedAt.Value.Kind);
+    }
+}
