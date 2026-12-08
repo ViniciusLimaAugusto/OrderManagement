@@ -9,6 +9,15 @@ public class OrderItemTests
         return new OrderItem(productId ?? Guid.NewGuid(), productName!, unitPrice, quantity);
     }
 
+    private static Product CreateProduct(
+    string name = "Mechanical Keyboard",
+    string description = "Mechanical Keyboard Description",
+    decimal price = 150m,
+    int stockQuantity = 10)
+    {
+        return new Product(name, description, price, stockQuantity);
+    }
+
     [Fact]
     public void Constructor_ShouldCreateValidOrderItem()
     {
@@ -168,5 +177,100 @@ public class OrderItemTests
         int quantity = 2;
 
         Assert.Throws<OverflowException>(() => CreateOrderItem(unitPrice: unitPrice, quantity: quantity));
+    }
+
+    [Fact]
+    public void Constructor_ShouldNotChangeProductStock()
+    {
+        var product = CreateProduct();
+        var orderItem = CreateOrderItem(productId: product.Id, productName: product.Name, unitPrice: product.Price, quantity: 3);
+
+        Assert.Equal(3, orderItem.Quantity);
+        Assert.Equal(10, product.StockQuantity);
+        Assert.Null(orderItem.UpdatedAt);
+    }
+
+    [Fact]
+    public void UnitPrice_ShouldRemainUnchanged_WhenProductPriceChanges()
+    {
+        var product = CreateProduct();
+        var orderItem = CreateOrderItem(productId: product.Id, productName: product.Name, unitPrice: product.Price);
+
+        product.ChangePrice(200m);
+
+        Assert.Equal(200m, product.Price);
+        Assert.Equal(150m, orderItem.UnitPrice);
+        Assert.Equal(300m, orderItem.Subtotal);
+        Assert.Null(orderItem.UpdatedAt);
+    }
+
+    [Fact]
+    public void ProductName_ShouldRemainUnchanged_WhenProductNameChanges()
+    {
+        var product = CreateProduct();
+        var orderItem = CreateOrderItem(productId: product.Id, productName: product.Name, unitPrice: product.Price);
+
+        product.ChangeName("Gaming Keyboard");
+
+        Assert.Equal("Gaming Keyboard", product.Name);
+        Assert.Equal("Mechanical Keyboard", orderItem.ProductName);
+        Assert.Equal(product.Id, orderItem.ProductId);
+        Assert.Null(orderItem.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(1, 150)]
+    [InlineData(3, 450)]
+    [InlineData(5, 750)]
+    [InlineData(10, 1500)]
+    public void ChangeQuantity_ShouldUpdateQuantityAndSubtotal_WhenQuantityIsValid(int quantity, decimal expectedSubtotal)
+    {
+        var orderItem = CreateOrderItem();
+        DateTime beforeChange = DateTime.UtcNow;
+
+        orderItem.ChangeQuantity(quantity);
+
+        DateTime afterChange = DateTime.UtcNow;
+
+        Assert.Equal(quantity, orderItem.Quantity);
+        Assert.Equal(expectedSubtotal, orderItem.Subtotal);
+        Assert.NotNull(orderItem.UpdatedAt);
+        Assert.InRange(orderItem.UpdatedAt.Value, beforeChange, afterChange);
+    }
+
+    [Fact]
+    public void ChangeQuantity_ShouldPreserveOtherProperties()
+    {
+        var orderItem = CreateOrderItem();
+        Guid originalId = orderItem.Id;
+        Guid originalProductId = orderItem.ProductId;
+        string originalProductName = orderItem.ProductName;
+        decimal originalUnitPrice = orderItem.UnitPrice;
+        DateTime originalCreate = orderItem.CreatedAt;
+
+        orderItem.ChangeQuantity(2);
+
+        Assert.Equal(originalId, orderItem.Id);
+        Assert.Equal(originalProductId, orderItem.ProductId);
+        Assert.Equal(originalProductName, orderItem.ProductName);
+        Assert.Equal(originalUnitPrice, orderItem.UnitPrice);
+        Assert.Equal(originalCreate, orderItem.CreatedAt);
+        Assert.Equal(2, orderItem.Quantity);
+        Assert.Equal(originalUnitPrice * 2, orderItem.Subtotal);
+        Assert.NotNull(orderItem.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeQuantity_ShouldAcceptIntMaxValue_WhenSubtotalDoesNotOverflow()
+    {
+        decimal unitPrice = 1m;
+        int quantity = 1;
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: quantity);
+
+        orderItem.ChangeQuantity(int.MaxValue);
+
+        Assert.Equal(int.MaxValue, orderItem.Quantity);
+        Assert.Equal(2147483647m, orderItem.Subtotal);
+        Assert.NotNull(orderItem.UpdatedAt);
     }
 }
