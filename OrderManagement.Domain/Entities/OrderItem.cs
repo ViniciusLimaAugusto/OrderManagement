@@ -9,26 +9,25 @@ public class OrderItem
     public int Quantity { get; private set; }
     public decimal Subtotal => UnitPrice * Quantity;
     public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdateAt { get; private set; }
+    public DateTime? UpdatedAt { get; private set; }
 
     public OrderItem(Guid productId, string productName, decimal unitPrice, int quantity)
     {
         ValidateProductId(productId);
-        ValidateAndNormalizeProductName(productName);
         ValidateUnitPrice(unitPrice);
         ValidateQuantity(quantity);
-        ValidateSubtotal(unitPrice, quantity);
+        _ = unitPrice * quantity;
 
         Id = Guid.NewGuid();
         ProductId = productId;
-        ProductName = productName;
+        ProductName = ValidateAndNormalizeProductName(productName);
         UnitPrice = unitPrice;
         Quantity = quantity;
         CreatedAt = DateTime.UtcNow;
-        UpdateAt = null;
+        UpdatedAt = null;
     }
 
-    private void ValidateProductId(Guid productId)
+    private static void ValidateProductId(Guid productId)
     {
         if (productId == Guid.Empty)
         {
@@ -36,14 +35,14 @@ public class OrderItem
         }
     }
 
-    private void ValidateQuantity(int quantity)
+    private static void ValidateQuantity(int quantity)
     {
-        if (quantity <= 0)
+        if (quantity <= 0 || quantity >= int.MaxValue)
         {
-            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be a positive integer.");
         }
     }
-    private void ValidateUnitPrice(decimal unitPrice)
+    private static void ValidateUnitPrice(decimal unitPrice)
     {
         if (unitPrice <= 0)
         {
@@ -51,37 +50,32 @@ public class OrderItem
         }
     }
 
-    private void ValidateAndNormalizeProductName(string productName)
+    private static string ValidateAndNormalizeProductName(string productName)
     {
         if (string.IsNullOrWhiteSpace(productName))
         {
             throw new ArgumentException("Product name cannot be null or empty.", nameof(productName));
         }
 
-        productName = productName.Trim();
-    }
-
-    private void ValidateSubtotal(decimal unitPrice, int quantity)
-    {
-        if (unitPrice * quantity >= decimal.MaxValue)
-        {
-            throw new OverflowException("Subtotal must be less than the maximum value for decimal.");
-        }
+        return productName.Trim();
     }
 
     private void UpdateTimestamp()
     {
-        UpdateAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void ChangeQuantity(int quantity)
     {
         ValidateQuantity(quantity);
-        if (Quantity != quantity)
+
+        if (Quantity == quantity)
         {
-            Quantity = quantity;
-            UpdateTimestamp();
+            return;
         }
+
+        Quantity = quantity;
+        UpdateTimestamp();
     }
 }
 
