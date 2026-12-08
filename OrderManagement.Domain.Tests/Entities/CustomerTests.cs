@@ -136,12 +136,18 @@ public class CustomerTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void ChangeName_ShouldThrowArgumentException_WhenNameIsInvalid(string invalidName)
+    [InlineData(null)]
+    public void ChangeName_ShouldThrowArgumentException_WhenNameIsInvalid(string? invalidName)
     {
         var customer = CreateCustomer();
-        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeName(invalidName));
+        string originalName = customer.Name;
+        DateTime? beforeChange = customer.UpdatedAt;
+
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeName(invalidName!));
+
         Assert.Equal("name", exception.ParamName);
-        Assert.Null(customer.UpdatedAt);
+        Assert.Equal(originalName, customer.Name);
+        Assert.Equal(beforeChange, customer.UpdatedAt);
     }
 
     [Fact]
@@ -155,6 +161,21 @@ public class CustomerTests
 
         Assert.Equal(originalName, customer.Name);
         Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeName_ShouldPreserveState_WhenInvalidNameIsProvidedAfterUpdate()
+    {
+        var customer = CreateCustomer();
+        customer.ChangeName("Jane Doe");
+        DateTime? beforeInvalidChange = customer.UpdatedAt;
+
+        Assert.NotNull(beforeInvalidChange);
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeName("   "));
+
+        Assert.Equal("name", exception.ParamName);
+        Assert.Equal("Jane Doe", customer.Name);
+        Assert.Equal(beforeInvalidChange, customer.UpdatedAt);
     }
 
     [Theory]
@@ -180,12 +201,23 @@ public class CustomerTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("invalid-email")]
-    public void ChangeEmail_ShouldThrowArgumentException_WhenEmailIsInvalid(string invalidEmail)
+    [InlineData(null)]
+    [InlineData("@email.com")]
+    [InlineData("cliente@")]
+    [InlineData("John <john@email.com>")]
+    [InlineData("<john@email.com>")]
+
+    public void ChangeEmail_ShouldThrowArgumentException_WhenEmailIsInvalid(string? invalidEmail)
     {
         var customer = CreateCustomer();
-        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeEmail(invalidEmail));
+        string originalEmail = customer.Email;
+        DateTime? beforeChange = customer.UpdatedAt;
+
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeEmail(invalidEmail!));
+
         Assert.Equal("email", exception.ParamName);
-        Assert.Null(customer.UpdatedAt);
+        Assert.Equal(originalEmail, customer.Email);
+        Assert.Equal(beforeChange, customer.UpdatedAt);
     }
 
     [Fact]
@@ -199,6 +231,22 @@ public class CustomerTests
 
         Assert.Equal(originalEmail, customer.Email);
         Assert.Equal(updateDate, customer.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeEmail_ShouldPreserveState_WhenInvalidEmailIsProvidedAfterUpdate()
+    {
+        var customer = CreateCustomer();
+        customer.ChangeEmail("john@email.com");
+        DateTime? beforeInvalidChange = customer.UpdatedAt;
+
+        Assert.NotNull(beforeInvalidChange);
+
+        var exception = Assert.Throws<ArgumentException>(() => customer.ChangeEmail("   "));
+
+        Assert.Equal("email", exception.ParamName);
+        Assert.Equal("john@email.com", customer.Email);
+        Assert.Equal(beforeInvalidChange, customer.UpdatedAt);
     }
 
     [Theory]
