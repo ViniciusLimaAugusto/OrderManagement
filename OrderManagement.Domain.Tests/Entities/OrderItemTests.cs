@@ -4,9 +4,9 @@ namespace OrderManagement.Domain.Tests.Entities;
 
 public class OrderItemTests
 {
-    private static OrderItem CreateOrderItem(Guid? productId, string? productName, decimal unitPrice, int quantity)
+    private static OrderItem CreateOrderItem(Guid? productId = null, string? productName = "Mechanical Keyboard", decimal unitPrice = 150m, int quantity = 2)
     {
-        return new OrderItem(productId ?? Guid.Empty, productName ?? "Mechanical Keyboard", unitPrice, quantity);
+        return new OrderItem(productId ?? Guid.NewGuid(), productName!, unitPrice!, quantity!);
     }
 
     [Fact]
@@ -16,13 +16,14 @@ public class OrderItemTests
         string productName = "Mechanical Keyboard";
         decimal unitPrice = 150m;
         int quantity = 2;
-        decimal subtotal = unitPrice * quantity;
+        decimal subtotal = 300m;
         DateTime beforeCreate = DateTime.UtcNow;
 
         var orderItem = new OrderItem(productId, productName, unitPrice, quantity);
 
         DateTime afterCreate = DateTime.UtcNow;
 
+        Assert.Equal(productId, orderItem.ProductId);
         Assert.Equal(productName, orderItem.ProductName);
         Assert.Equal(unitPrice, orderItem.UnitPrice);
         Assert.Equal(quantity, orderItem.Quantity);
@@ -38,16 +39,8 @@ public class OrderItemTests
     {
         var productId = Guid.NewGuid();
 
-        string productName1 = "Mechanical Keyboard";
-        decimal unitPrice1 = 150m;
-        int quantity1 = 2;
-
-        string productName2 = "Mechanical Keyboard";
-        decimal unitPrice2 = 200m;
-        int quantity2 = 1;
-
-        var orderItem1 = CreateOrderItem(productId, productName1, unitPrice1, quantity1);
-        var orderItem2 = CreateOrderItem(productId, productName2, unitPrice2, quantity2);
+        var orderItem1 = CreateOrderItem(productId);
+        var orderItem2 = CreateOrderItem(productId);
 
         Assert.NotEqual(orderItem1.Id, orderItem2.Id);
         Assert.Equal(orderItem1.ProductId, orderItem2.ProductId);
