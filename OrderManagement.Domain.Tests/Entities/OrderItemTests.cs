@@ -6,7 +6,7 @@ public class OrderItemTests
 {
     private static OrderItem CreateOrderItem(Guid? productId = null, string? productName = "Mechanical Keyboard", decimal unitPrice = 150m, int quantity = 2)
     {
-        return new OrderItem(productId ?? Guid.NewGuid(), productName!, unitPrice!, quantity!);
+        return new OrderItem(productId ?? Guid.NewGuid(), productName!, unitPrice, quantity);
     }
 
     [Fact]
@@ -57,11 +57,54 @@ public class OrderItemTests
     int quantity,
     decimal expectedSubtotal)
     {
-        var productId = Guid.NewGuid();
-        string productName = "Mechanical Keyboard";
-
-        var orderItem = CreateOrderItem(productId, productName, unitPrice, quantity);
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: quantity);
 
         Assert.Equal(expectedSubtotal, orderItem.Subtotal);
+    }
+
+    [Fact]
+    public void Constructor_ShouldThrowArgumentException_WhenProductIdIsEmpty()
+    {
+        var productId = Guid.Empty;
+
+        var exception = Assert.Throws<ArgumentException>(() => CreateOrderItem(productId: productId));
+
+        Assert.Equal("productId", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Constructor_ShouldThrowArgumentException_WhenProductNameIsInvalid(string? productName)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => CreateOrderItem(productName: productName));
+
+        Assert.Equal("productName", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-0.01)]
+    [InlineData(-150)]
+
+    public void Constructor_ShouldThrowArgumentOutOfRangeException_WhenUnitPriceIsInvalid(decimal unitPrice)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => CreateOrderItem(unitPrice: unitPrice));
+
+        Assert.Equal("unitPrice", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-100)]
+    [InlineData(int.MinValue)]
+    public void Constructor_ShouldThrowArgumentOutOfRangeException_WhenQuantityIsInvalid(int quantity)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => CreateOrderItem(quantity: quantity));
+
+        Assert.Equal("quantity", exception.ParamName);
     }
 }
