@@ -107,4 +107,66 @@ public class OrderItemTests
 
         Assert.Equal("quantity", exception.ParamName);
     }
+
+    [Theory]
+    [InlineData("  Mechanical Keyboard")]
+    [InlineData("Mechanical Keyboard  ")]
+    [InlineData("  Mechanical Keyboard  ")]
+    [InlineData("Mechanical Keyboard")]
+    public void Constructor_ShouldTrimProductName(string productName)
+    {
+        var orderItem = CreateOrderItem(productName: productName);
+
+        Assert.Equal("Mechanical Keyboard", orderItem.ProductName);
+    }
+
+    [Fact]
+    public void Constructor_ShouldCreateOrderItem_WhenUnitPriceIsDecimalMaxValue()
+    {
+        decimal unitPrice = decimal.MaxValue;
+        int quantity = 1;
+        decimal subtotal = decimal.MaxValue;
+
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: quantity);
+
+        Assert.Equal(unitPrice, orderItem.UnitPrice);
+        Assert.Equal(quantity, orderItem.Quantity);
+        Assert.Equal(subtotal, orderItem.Subtotal);
+    }
+
+    [Fact]
+    public void Constructor_ShouldCreateOrderItem_WhenQuantityIsIntMaxValue()
+    {
+        decimal unitPrice = 1m;
+        int quantity = int.MaxValue;
+        decimal subtotal = 2147483647m;
+
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: quantity);
+
+        Assert.Equal(unitPrice, orderItem.UnitPrice);
+        Assert.Equal(quantity, orderItem.Quantity);
+        Assert.Equal(subtotal, orderItem.Subtotal);
+    }
+
+    [Fact]
+    public void Constructor_ShouldCreateOrderItem_WhenUnitPriceIsSmallestPositiveDecimal()
+    {
+        decimal unitPrice = 0.0000000000000000000000000001m;
+        int quantity = 1;
+        decimal subtotal = 0.0000000000000000000000000001m;
+
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: quantity);
+
+        Assert.Equal(unitPrice, orderItem.UnitPrice);
+        Assert.Equal(subtotal, orderItem.Subtotal);
+    }
+
+    [Fact]
+    public void Constructor_ShouldThrowOverflowException_WhenSubtotalExceedsDecimalMaxValue()
+    {
+        decimal unitPrice = decimal.MaxValue;
+        int quantity = 2;
+
+        Assert.Throws<OverflowException>(() => CreateOrderItem(unitPrice: unitPrice, quantity: quantity));
+    }
 }
