@@ -53,10 +53,14 @@ Status: Fundamentos iniciais concluídos e em consolidação contínua.
 - [x] Nullable Reference Types.
 - [x] Nullable Value Types.
 - [x] Null-forgiving operator.
+- [x] Null-Coalescing operator.
+- [x] Discard operator.
+- [x] Computed Properties.
 - [x] Exceptions.
 - [x] Try/catch.
 - [x] Nameof.
 - [x] Integer Overflow.
+- [x] Decimal Overflow.
 - [x] Checked.
 - [x] Imutabilidade de strings.
 - [x] Expressões lambda.
@@ -72,7 +76,7 @@ Status: Fundamentos iniciais concluídos e em consolidação contínua.
 
 ## Fase 02 — Modelagem de domínio
 
-Status: Em desenvolvimento.
+Status: Em desenvolvimento. Product, Customer e OrderItem concluídos. Próxima etapa: Order.
 
 ### Product
 
@@ -104,38 +108,44 @@ Status: Em desenvolvimento.
 
 ### OrderItem
 
-Próxima atividade.
+Status: Concluído — 46 casos de teste.
 
-- [ ] Definição da responsabilidade da entidade.
-- [ ] Relacionamento com Product.
-- [ ] Representação da identidade do produto.
-- [ ] Preservação do preço histórico.
-- [ ] Modelagem da quantidade.
-- [ ] Propriedades calculadas.
-- [ ] Cálculo de subtotal.
-- [ ] Definição das invariantes.
-- [ ] Implementação dos comportamentos.
-- [ ] Exception Safety.
-- [ ] Code Review.
-- [ ] Testes unitários.
+- [x] Definição da responsabilidade da entidade.
+- [x] Relacionamento com Product.
+- [x] Representação da identidade do produto.
+- [x] Preservação do preço histórico.
+- [x] Preservação do nome histórico.
+- [x] Modelagem da quantidade.
+- [x] Propriedades calculadas.
+- [x] Cálculo de subtotal.
+- [x] Definição das invariantes.
+- [x] Implementação dos comportamentos.
+- [x] Exception Safety.
+- [x] Idempotência.
+- [x] Proteção contra overflow de decimal.
+- [x] Code Review.
+- [x] Testes unitários.
 
 ### Order
+
+Próxima atividade — Etapa 04.
 
 - [ ] Definição da responsabilidade da entidade.
 - [ ] Relacionamento com Customer.
 - [ ] Composição de OrderItem.
 - [ ] Collections e Generics.
-- [ ] Encapsulamento de coleções.
+- [ ] Encapsulamento de coleções e proteção contra alteração direta dos itens.
 - [ ] Adição de itens.
 - [ ] Remoção de itens.
 - [ ] Alteração de quantidades.
-- [ ] Cálculo do valor total.
+- [ ] Cálculo do valor total e proteção contra overflow.
 - [ ] LINQ.
 - [ ] Modelagem de status utilizando Enums.
 - [ ] Transições de estado.
 - [ ] Regras para cancelamento.
 - [ ] Validação de clientes ativos.
 - [ ] Distribuição das responsabilidades de estoque.
+- [ ] Exception Safety e idempotência das operações aplicáveis.
 - [ ] Code Review.
 - [ ] Testes unitários.
 
@@ -150,18 +160,24 @@ Próxima atividade.
 - [x] Fail Fast.
 - [x] Early Return.
 - [x] DRY.
+- [x] YAGNI.
 - [x] Exception Safety.
 - [x] Idempotência.
 - [x] Normalização de dados.
 - [x] Validação local e externa.
-- [ ] Associação entre entidades.
+- [x] Associação entre entidades.
 - [ ] Composição entre entidades.
-- [ ] Entity Identity.
+- [x] Entity Identity.
+- [x] Snapshot de informações históricas.
+- [x] Imutabilidade parcial.
+- [x] Controle de efeitos colaterais.
 - [ ] Value Objects.
 - [ ] Aggregate.
 - [ ] Aggregate Root.
 - [ ] Avaliação da necessidade de classes base.
 - [ ] Revisão arquitetural da camada Domain.
+
+Aggregate e Aggregate Root foram introduzidos conceitualmente, mas sua aplicação prática permanece pendente.
 
 ## Fase 03 — SOLID e arquitetura
 
@@ -319,6 +335,10 @@ Status: Em desenvolvimento contínuo.
 - [x] Cobertura comportamental.
 - [x] Identificação de falsos positivos.
 - [x] Introdução conceitual a Mutation Testing.
+- [x] Regression Testing.
+- [x] Testes de preservação histórica e efeitos colaterais.
+- [ ] MemberData.
+- [ ] Avaliação de Test Factories compartilhadas.
 
 ### Testes avançados
 

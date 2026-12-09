@@ -4,7 +4,7 @@
 ![C%23](https://img.shields.io/badge/Language-C%23-239120)
 ![xUnit](https://img.shields.io/badge/Testing-xUnit-blue)
 ![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
-![Tests](https://img.shields.io/badge/Tests-117%20Passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-163%20Passed-brightgreen)
 
 ## Sobre o projeto
 
@@ -70,8 +70,6 @@ As decisões arquiteturais são introduzidas conforme a necessidade do projeto, 
 
 O projeto está sendo desenvolvido progressivamente com base nos princípios da Clean Architecture.
 
-A arquitetura planejada contempla as seguintes camadas:
-
 | Camada | Responsabilidade | Status |
 |---|---|---|
 | Domain | Entidades, comportamentos e regras de negócio | Em desenvolvimento |
@@ -89,12 +87,14 @@ OrderManagement/
 ├── OrderManagement.Domain/
 │   ├── Entities/
 │   │   ├── Product.cs
-│   │   └── Customer.cs
+│   │   ├── Customer.cs
+│   │   └── OrderItem.cs
 │   └── OrderManagement.Domain.csproj
 ├── OrderManagement.Domain.Tests/
 │   ├── Entities/
 │   │   ├── ProductTests.cs
-│   │   └── CustomerTests.cs
+│   │   ├── CustomerTests.cs
+│   │   └── OrderItemTests.cs
 │   └── OrderManagement.Domain.Tests.csproj
 ├── docs/
 │   ├── LEARNING_ROADMAP.md
@@ -126,12 +126,22 @@ OrderManagement/
 - [x] Ativação e desativação.
 - [x] Testes unitários.
 
+### Itens de pedido
+
+- [x] Modelagem de OrderItem.
+- [x] Associação com Product por identificador.
+- [x] Preservação histórica de nome e preço unitário.
+- [x] Validação e alteração de quantidade.
+- [x] Cálculo de subtotal.
+- [x] Proteção contra overflow monetário.
+- [x] Exception Safety e idempotência.
+- [x] Testes unitários.
+
 ### Pedidos
 
-- [ ] Modelagem de OrderItem.
 - [ ] Modelagem de Order.
 - [ ] Adição e remoção de itens.
-- [ ] Cálculo de subtotais.
+- [ ] Alteração de quantidades através do pedido.
 - [ ] Cálculo do valor total.
 - [ ] Controle de status.
 - [ ] Validação das transições de estado.
@@ -143,13 +153,14 @@ OrderManagement/
 
 O projeto utiliza xUnit para validar os comportamentos e as invariantes das entidades.
 
-Último resultado confirmado:
+Último resultado informado pelo desenvolvedor: todos os testes executados com sucesso (09/12/2026).
 
 | Entidade | Casos de teste | Status |
 |---|---:|---|
 | Product | 45 | Aprovado |
 | Customer | 72 | Aprovado |
-| Total | 117 | Aprovado |
+| OrderItem | 46 | Aprovado |
+| Total | 163 | Aprovado |
 
 Os testes contemplam:
 
@@ -157,12 +168,15 @@ Os testes contemplam:
 - Validação de entradas.
 - Normalização de dados.
 - Regras de negócio.
-- Casos de borda.
+- Casos de borda e overflow.
 - Idempotência.
 - Exception Safety.
-- Preservação do estado.
+- Preservação do estado e de dados históricos.
 - Controle de timestamps.
 - Ativação e desativação.
+- Cálculo de subtotais e alteração de quantidades.
+
+O número de casos não representa uma porcentagem de cobertura de código.
 
 ## Como executar
 
@@ -206,9 +220,9 @@ dotnet test
 
 Atualmente, o projeto está na fase de desenvolvimento da camada Domain.
 
-As entidades Product e Customer estão concluídas, incluindo suas respectivas suítes de testes unitários.
+As entidades Product, Customer e OrderItem estão concluídas, incluindo suas respectivas suítes de testes unitários e Code Reviews.
 
-A próxima etapa consiste na modelagem da entidade OrderItem.
+A próxima etapa consiste na modelagem da entidade Order, com estudo de Collections, Generics, LINQ, Enums, composição, encapsulamento de coleções e Aggregate Root.
 
 ## Escopo
 
