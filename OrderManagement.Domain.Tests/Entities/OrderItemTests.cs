@@ -284,16 +284,16 @@ public class OrderItemTests
     {
         var orderItem = CreateOrderItem(quantity: 2);
 
-        int originalquantity = orderItem.Quantity;
+        int originalQuantity = orderItem.Quantity;
         decimal originalSubtotal = orderItem.Subtotal;
-        DateTime? originalUpdateAt = orderItem.UpdatedAt;
+        DateTime? originalUpdatedAt = orderItem.UpdatedAt;
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => orderItem.ChangeQuantity(quantity));
 
         Assert.Equal("quantity", exception.ParamName);
-        Assert.Equal(originalquantity, orderItem.Quantity);
+        Assert.Equal(originalQuantity, orderItem.Quantity);
         Assert.Equal(originalSubtotal, orderItem.Subtotal);
-        Assert.Equal(originalUpdateAt, orderItem.UpdatedAt);
+        Assert.Equal(originalUpdatedAt, orderItem.UpdatedAt);
     }
 
     [Fact]
@@ -343,9 +343,9 @@ public class OrderItemTests
     public void ChangeQuantity_ShouldPreserveState_WhenSubtotalOverflowsAfterPreviousChange()
     {
         decimal unitPrice = decimal.MaxValue / 4m;
-        int inicialQuantity = 1;
+        int initialQuantity = 1;
 
-        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: inicialQuantity);
+        var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: initialQuantity);
 
         orderItem.ChangeQuantity(2);
 
@@ -354,13 +354,13 @@ public class OrderItemTests
 
         int quantityAfterChange = orderItem.Quantity;
         decimal unitPriceAfterChange = orderItem.UnitPrice;
-        DateTime? updateTimeAfterChange = orderItem.UpdatedAt;
+        DateTime? updatedAtAfterChange = orderItem.UpdatedAt;
         decimal subtotalAfterChange = orderItem.Subtotal;
 
         Assert.Throws<OverflowException>(() => orderItem.ChangeQuantity(5));
         Assert.Equal(quantityAfterChange, orderItem.Quantity);
         Assert.Equal(unitPriceAfterChange, orderItem.UnitPrice);
-        Assert.Equal(updateTimeAfterChange, orderItem.UpdatedAt);
+        Assert.Equal(updatedAtAfterChange, orderItem.UpdatedAt);
         Assert.Equal(subtotalAfterChange, orderItem.Subtotal);
     }
 
