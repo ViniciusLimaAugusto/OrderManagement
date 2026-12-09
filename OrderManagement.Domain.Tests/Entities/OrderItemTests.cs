@@ -258,7 +258,6 @@ public class OrderItemTests
         Assert.Equal(originalCreate, orderItem.CreatedAt);
         Assert.Equal(3, orderItem.Quantity);
         Assert.Equal(450m, orderItem.Subtotal);
-        Assert.Equal(originalUnitPrice * 3, orderItem.Subtotal);
         Assert.NotNull(orderItem.UpdatedAt);
     }
 
@@ -289,8 +288,9 @@ public class OrderItemTests
         decimal originalSubtotal = orderItem.Subtotal;
         DateTime? originalUpdateAt = orderItem.UpdatedAt;
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => orderItem.ChangeQuantity(quantity));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => orderItem.ChangeQuantity(quantity));
 
+        Assert.Equal("quantity", exception.ParamName);
         Assert.Equal(originalquantity, orderItem.Quantity);
         Assert.Equal(originalSubtotal, orderItem.Subtotal);
         Assert.Equal(originalUpdateAt, orderItem.UpdatedAt);
@@ -348,14 +348,20 @@ public class OrderItemTests
         var orderItem = CreateOrderItem(unitPrice: unitPrice, quantity: inicialQuantity);
 
         orderItem.ChangeQuantity(2);
+
+        Assert.Equal(2, orderItem.Quantity);
+        Assert.NotNull(orderItem.UpdatedAt);
+
         int quantityAfterChange = orderItem.Quantity;
         decimal unitPriceAfterChange = orderItem.UnitPrice;
         DateTime? updateTimeAfterChange = orderItem.UpdatedAt;
+        decimal subtotalAfterChange = orderItem.Subtotal;
 
         Assert.Throws<OverflowException>(() => orderItem.ChangeQuantity(5));
         Assert.Equal(quantityAfterChange, orderItem.Quantity);
         Assert.Equal(unitPriceAfterChange, orderItem.UnitPrice);
         Assert.Equal(updateTimeAfterChange, orderItem.UpdatedAt);
+        Assert.Equal(subtotalAfterChange, orderItem.Subtotal);
     }
 
     [Fact]
@@ -379,6 +385,8 @@ public class OrderItemTests
         var orderItem = CreateOrderItem();
 
         orderItem.ChangeQuantity(3);
+
+        Assert.NotNull(orderItem.UpdatedAt);
 
         DateTime? originalUpdatedAt = orderItem.UpdatedAt;
 
