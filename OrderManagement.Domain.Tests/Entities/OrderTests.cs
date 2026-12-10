@@ -98,4 +98,21 @@ public class OrderTests
 
         Assert.Equal(0m, order.Total);
     }
+
+    [Fact]
+    public void Items_ShouldPreventExternalModification()
+    {
+        var customer = CreateCustomer();
+
+        var order = CreateOrder(customer);
+
+        var orderItem = new OrderItem(Guid.NewGuid(), "Mechanical Keyboard", 100m, 2);
+
+        var collection = (ICollection<OrderItem>)order.Items;
+
+        Assert.Throws<NotSupportedException>(() => collection.Add(orderItem));
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+    }
 }
