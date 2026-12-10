@@ -78,4 +78,14 @@ public class OrderTests
         Assert.Equal(customer.Id, order.CustomerId);
         Assert.Null(order.UpdatedAt);
     }
+
+    [Fact]
+    public void Constructor_ShouldInitializeItemsAsEmpty()
+    {
+        var customer = CreateCustomer();
+
+        var order = CreateOrder(customer);
+
+        Assert.Empty(order.Items);
+    }
 }
