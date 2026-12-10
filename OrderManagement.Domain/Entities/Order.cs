@@ -1,5 +1,4 @@
 ﻿using OrderManagement.Domain.Enums;
-using System.Linq;
 
 namespace OrderManagement.Domain.Entities;
 
@@ -13,7 +12,7 @@ public class Order
     public decimal Total => _items.Sum(item => item.Subtotal);
     public OrderStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; } = null;
+    public DateTime? UpdatedAt { get; private set; }
 
     public Order(Customer customer)
     {
