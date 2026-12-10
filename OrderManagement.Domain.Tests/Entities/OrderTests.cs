@@ -19,18 +19,33 @@ public class OrderTests
     public void Constructor_ShouldCreateValidOrder()
     {
         var customer = CreateCustomer();
-        DateTime createdAtOriginal = customer.CreatedAt;
+
+        DateTime beforeOrderCreate = DateTime.UtcNow;
 
         var order = CreateOrder(customer);
-        DateTime timeAfterOrderCreate = DateTime.UtcNow;
+
+        DateTime afterOrderCreate = DateTime.UtcNow;
 
         Assert.NotEqual(Guid.Empty, order.Id);
-        Assert.Equal(order.CustomerId, customer.Id);
-        Assert.Equal(order.CustomerName, customer.Name);
+        Assert.Equal(customer.Id, order.CustomerId);
+        Assert.Equal(customer.Name, order.CustomerName);
         Assert.Equal(OrderStatus.Draft, order.Status);
-        Assert.InRange(order.CreatedAt, createdAtOriginal, timeAfterOrderCreate);
+        Assert.InRange(order.CreatedAt, beforeOrderCreate, afterOrderCreate);
         Assert.Equal(DateTimeKind.Utc, order.CreatedAt.Kind);
         Assert.Null(order.UpdatedAt);
     }
 
+    [Fact]
+    public void Constructor_ShouldGenerateDifferentIds_ForDifferentOrders()
+    {
+        var customer = CreateCustomer();
+
+        var order1 = CreateOrder(customer);
+        var order2 = CreateOrder(customer);
+
+        Assert.NotEqual(order1.Id, order2.Id);
+        Assert.Equal(order1.CustomerId, order2.CustomerId);
+        Assert.Equal(order1.CustomerId, customer.Id);
+        Assert.Equal(order2.CustomerId, customer.Id);
+    }
 }
