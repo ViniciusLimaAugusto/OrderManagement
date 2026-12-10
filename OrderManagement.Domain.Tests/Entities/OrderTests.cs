@@ -54,4 +54,13 @@ public class OrderTests
         var exception = Assert.Throws<ArgumentNullException>(() => CreateOrder(null));
         Assert.Equal("customer", exception.ParamName);
     }
+
+    [Fact]
+    public void Constructor_ShouldThrowInvalidOperationException_WhenCustomerIsInactive()
+    {
+        var customer = CreateCustomer();
+        customer.Deactivate();
+
+        Assert.Throws<InvalidOperationException>(() => CreateOrder(customer));
+    }
 }
