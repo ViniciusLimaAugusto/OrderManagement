@@ -63,4 +63,19 @@ public class OrderTests
 
         Assert.Throws<InvalidOperationException>(() => CreateOrder(customer));
     }
+
+    [Fact]
+    public void CustomerName_ShouldRemainUnchanged_WhenCustomerNameChanges()
+    {
+        var customer = CreateCustomer();
+        string originalName = customer.Name;
+
+        var order = CreateOrder(customer);
+        customer.ChangeName("Jane Doe");
+
+        Assert.Equal("Jane Doe", customer.Name);
+        Assert.Equal(originalName, order.CustomerName);
+        Assert.Equal(customer.Id, order.CustomerId);
+        Assert.Null(order.UpdatedAt);
+    }
 }
