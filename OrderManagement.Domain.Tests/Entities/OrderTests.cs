@@ -44,8 +44,14 @@ public class OrderTests
         var order2 = CreateOrder(customer);
 
         Assert.NotEqual(order1.Id, order2.Id);
-        Assert.Equal(order1.CustomerId, order2.CustomerId);
-        Assert.Equal(order1.CustomerId, customer.Id);
-        Assert.Equal(order2.CustomerId, customer.Id);
+        Assert.Equal(customer.Id, order1.CustomerId);
+        Assert.Equal(customer.Id, order2.CustomerId);
+    }
+
+    [Fact]
+    public void Constructor_ShouldThrowArgumentNullException_WhenCustomerIsNull()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => CreateOrder(null));
+        Assert.Equal("customer", exception.ParamName);
     }
 }
