@@ -88,4 +88,14 @@ public class OrderTests
 
         Assert.Empty(order.Items);
     }
+
+    [Fact]
+    public void Constructor_ShouldInitializeTotalAsZero()
+    {
+        var customer = CreateCustomer();
+
+        var order = CreateOrder(customer);
+
+        Assert.Equal(0m, order.Total);
+    }
 }
