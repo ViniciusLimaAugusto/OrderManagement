@@ -185,9 +185,9 @@ public class OrderTests
         var product = CreateProduct();
 
         DateTime beforeAdd = DateTime.UtcNow;
-        
+
         order.AddItem(product, 130m, 2);
-        
+
         DateTime afterAdd = DateTime.UtcNow;
 
         Assert.NotNull(order.UpdatedAt);
@@ -210,11 +210,25 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
 
-        Assert.Equal(originalId,order.Id);
+        Assert.Equal(originalId, order.Id);
         Assert.Equal(originalCustomerId, order.CustomerId);
         Assert.Equal(originalCustomerName, order.CustomerName);
         Assert.Equal(originalStatus, order.Status);
         Assert.Equal(originalCreatedAt, order.CreatedAt);
         Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void AddItem_ShouldThrowArgumentNullException_WhenProductIsNull()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => order.AddItem(null!, 130m, 2));
+
+        Assert.Equal("product", exception.ParamName);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
     }
 }

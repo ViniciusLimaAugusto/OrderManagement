@@ -35,12 +35,12 @@ public class Order
     {
         ArgumentNullException.ThrowIfNull(product);
 
-        if(!product.IsActive)
+        if (!product.IsActive)
         {
             throw new InvalidOperationException("Cannot add an inactive product to the order.");
         }
 
-        if(Status != OrderStatus.Draft)
+        if (Status != OrderStatus.Draft)
         {
             throw new InvalidOperationException("Items can only be added to draft orders.");
         }
