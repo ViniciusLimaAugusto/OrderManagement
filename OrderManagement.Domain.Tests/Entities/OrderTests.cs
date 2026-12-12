@@ -284,4 +284,76 @@ public class OrderTests
         Assert.Equal(0m, order.Total);
         Assert.Null(order.UpdatedAt);
     }
+
+    [Fact]
+    public void AddItem_ShouldPreserveProductName_WhenProductNameChanges()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+
+        var originalName = item.ProductName;
+        var orginalUpdated = item.UpdatedAt;
+
+        product.ChangeName("Mechanical Keyboard Pro");    
+
+        Assert.Equal("Mechanical Keyboard Pro", product.Name);
+        Assert.Equal("Mechanical Keyboard", originalName);
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(orginalUpdated, item.UpdatedAt);
+    }
+
+    [Fact]
+    public void AddItem_ShouldPreserveUnitPrice_WhenProductPriceChanges()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+
+        product.ChangePrice(250m);
+
+        DateTime? orginalUpdated = item.UpdatedAt;
+
+        Assert.Equal(250m, product.Price);
+        Assert.Equal(130m, item.UnitPrice);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(260m, item.Subtotal);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(orginalUpdated, item.UpdatedAt);
+    }
+
+    [Fact]
+    public void AddItem_ShouldPreserveExistingItem_WhenProductIsDeactivated()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+        Guid originalId = item.Id;
+        DateTime? originalUpdated = order.UpdatedAt;
+
+        product.Deactivate();
+
+        Assert.False(product.IsActive);
+        Assert.Equal(originalId, item.Id);
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(product.Name, item.ProductName);
+        Assert.Equal(130m, item.UnitPrice);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(260m, item.Subtotal);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
 }
