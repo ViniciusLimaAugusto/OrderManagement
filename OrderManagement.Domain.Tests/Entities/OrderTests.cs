@@ -134,9 +134,8 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
 
-        var orderItem = order.Items.First();
+        var orderItem = Assert.Single(order.Items);
 
-        Assert.Single(order.Items);
         Assert.NotEqual(Guid.Empty, orderItem.Id);
         Assert.Equal(product.Id, orderItem.ProductId);
         Assert.Equal(product.Name, orderItem.ProductName);
@@ -144,5 +143,17 @@ public class OrderTests
         Assert.Equal(2, orderItem.Quantity);
         Assert.Equal(260m, orderItem.Subtotal);
         Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void AddItem_ShouldUpdateTotal_WhenItemIsAdded()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        Assert.Equal(260m, order.Total);
     }
 }
