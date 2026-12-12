@@ -194,4 +194,27 @@ public class OrderTests
         Assert.InRange(order.UpdatedAt.Value, beforeAdd, afterAdd);
         Assert.Equal(DateTimeKind.Utc, order.UpdatedAt.Value.Kind);
     }
+
+    [Fact]
+    public void AddItem_ShouldPreserveOtherProperties_WhenItemIsAdded()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        Guid originalId = order.Id;
+        Guid originalCustomerId = order.CustomerId;
+        string originalCustomerName = order.CustomerName;
+        OrderStatus originalStatus = order.Status;
+        DateTime originalCreatedAt = order.CreatedAt;
+
+        order.AddItem(product, 130m, 2);
+
+        Assert.Equal(originalId,order.Id);
+        Assert.Equal(originalCustomerId, order.CustomerId);
+        Assert.Equal(originalCustomerName, order.CustomerName);
+        Assert.Equal(originalStatus, order.Status);
+        Assert.Equal(originalCreatedAt, order.CreatedAt);
+        Assert.Single(order.Items);
+    }
 }
