@@ -231,4 +231,57 @@ public class OrderTests
         Assert.Equal(0m, order.Total);
         Assert.Null(order.UpdatedAt);
     }
+
+    [Fact]
+    public void AddItem_ShouldThrowInvalidOperationException_WhenProductIsInactive()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        product.Deactivate();
+
+        Assert.Throws<InvalidOperationException>(() => order.AddItem(product, 130m, 2));
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-0.01)]
+    [InlineData(-150)]
+    public void AddItem_ShouldThrowArgumentOutOfRangeException_WhenUnitPriceIsInvalid(decimal unitPrice)
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(product, unitPrice, 2));
+
+        Assert.Equal("unitPrice", exception.ParamName);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-100)]
+    [InlineData(int.MinValue)]
+    public void AddItem_ShouldThrowArgumentOutOfRangeException_WhenQuantityIsInvalid(int quantity)
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(product, 130m, quantity));
+
+        Assert.Equal("quantity", exception.ParamName);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+    }
 }
