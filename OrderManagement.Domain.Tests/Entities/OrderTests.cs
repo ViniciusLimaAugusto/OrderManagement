@@ -174,6 +174,24 @@ public class OrderTests
         Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
         Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
         Assert.Contains(order.Items, item => item.ProductId == monitor.Id);
-        Assert.Equal(1400, order.Total);
+        Assert.Equal(1400m, order.Total);
+    }
+
+    [Fact]
+    public void AddItem_ShouldUpdateTimestamp_WhenItemIsAdded()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        DateTime beforeAdd = DateTime.UtcNow;
+        
+        order.AddItem(product, 130m, 2);
+        
+        DateTime afterAdd = DateTime.UtcNow;
+
+        Assert.NotNull(order.UpdatedAt);
+        Assert.InRange(order.UpdatedAt.Value, beforeAdd, afterAdd);
+        Assert.Equal(DateTimeKind.Utc, order.UpdatedAt.Value.Kind);
     }
 }
