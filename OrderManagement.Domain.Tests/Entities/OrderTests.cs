@@ -156,4 +156,24 @@ public class OrderTests
 
         Assert.Equal(260m, order.Total);
     }
+
+    [Fact]
+    public void AddItem_ShouldAddMultipleItems_AndCalculateTotal()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+        var monitor = CreateProduct("Monitor", "Monitor Description", 900m, 1);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+        order.AddItem(monitor, 900m, 1);
+
+        Assert.Equal(3, order.Items.Count);
+        Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
+        Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
+        Assert.Contains(order.Items, item => item.ProductId == monitor.Id);
+        Assert.Equal(1400, order.Total);
+    }
 }
