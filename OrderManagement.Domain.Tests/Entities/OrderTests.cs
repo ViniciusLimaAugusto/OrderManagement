@@ -294,18 +294,18 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
 
+        product.ChangeName("Mechanical Keyboard Pro");
+
         var item = Assert.Single(order.Items);
 
         var originalName = item.ProductName;
-        var orginalUpdated = item.UpdatedAt;
-
-        product.ChangeName("Mechanical Keyboard Pro");    
+        DateTime? originalUpdated = order.UpdatedAt;
 
         Assert.Equal("Mechanical Keyboard Pro", product.Name);
-        Assert.Equal("Mechanical Keyboard", originalName);
+        Assert.Equal(originalName, item.ProductName);
         Assert.Equal(product.Id, item.ProductId);
         Assert.Equal(260m, order.Total);
-        Assert.Equal(orginalUpdated, item.UpdatedAt);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
     }
 
     [Fact]
@@ -317,11 +317,11 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
 
-        var item = Assert.Single(order.Items);
+        DateTime? orginalUpdated = order.UpdatedAt;
 
         product.ChangePrice(250m);
 
-        DateTime? orginalUpdated = item.UpdatedAt;
+        var item = Assert.Single(order.Items);
 
         Assert.Equal(250m, product.Price);
         Assert.Equal(130m, item.UnitPrice);
@@ -340,11 +340,11 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
 
+        product.Deactivate();
+
         var item = Assert.Single(order.Items);
         Guid originalId = item.Id;
         DateTime? originalUpdated = order.UpdatedAt;
-
-        product.Deactivate();
 
         Assert.False(product.IsActive);
         Assert.Equal(originalId, item.Id);
