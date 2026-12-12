@@ -15,6 +15,15 @@ public class OrderTests
         return new Order(customer!);
     }
 
+    private static Product CreateProduct(
+        string name = "Mechanical Keyboard",
+        string description = "Mechanical Keyboard Description",
+        decimal price = 150m,
+        int stockQuantity = 10)
+    {
+        return new Product(name, description, price, stockQuantity);
+    }
+
     [Fact]
     public void Constructor_ShouldCreateValidOrder()
     {
@@ -114,5 +123,26 @@ public class OrderTests
         Assert.Empty(order.Items);
         Assert.Equal(0m, order.Total);
         Assert.Null(order.UpdatedAt);
+    }
+
+    [Fact]
+    public void AddItem_ShouldAddItem_WhenProductIsValid()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var orderItem = order.Items.First();
+
+        Assert.Single(order.Items);
+        Assert.NotEqual(Guid.Empty, orderItem.Id);
+        Assert.Equal(product.Id, orderItem.ProductId);
+        Assert.Equal(product.Name, orderItem.ProductName);
+        Assert.Equal(130m, orderItem.UnitPrice);
+        Assert.Equal(2, orderItem.Quantity);
+        Assert.Equal(260m, orderItem.Subtotal);
+        Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }

@@ -37,24 +37,24 @@ public class Order
 
         if(!product.IsActive)
         {
-            throw new InvalidOperationException("Cannot add an product not active");
+            throw new InvalidOperationException("Cannot add an inactive product to the order.");
         }
 
-        if(this.Status != OrderStatus.Draft)
+        if(Status != OrderStatus.Draft)
         {
-            throw new InvalidOperationException("Cannot create add item on not draft order");
+            throw new InvalidOperationException("Items can only be added to draft orders.");
         }
 
         var item = new OrderItem(product.Id, product.Name, unitPrice, quantity);
 
-        _ = this.Total + item.Subtotal;
+        _ = Total + item.Subtotal;
 
-        this._items.Add(item);
+        _items.Add(item);
 
-        UpdateTimeStamp();
+        UpdateTimestamp();
     }
 
-    private void UpdateTimeStamp()
+    private void UpdateTimestamp()
     {
         UpdatedAt = DateTime.UtcNow;
     }
