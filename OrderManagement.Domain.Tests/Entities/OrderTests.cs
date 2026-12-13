@@ -359,4 +359,53 @@ public class OrderTests
         Assert.Equal(260m, order.Total);
         Assert.Equal(originalUpdated, order.UpdatedAt);
     }
+
+    [Fact]
+    public void AddItem_ShouldCreateSeparateItems_WhenSameProductIsAddedTwice()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+        order.AddItem(product, 130m, 2);
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.Distinct(order.Items.Select(item => item.Id));
+        Assert.All(order.Items, item => Assert.NotEqual(Guid.Empty, item.Id));
+        Assert.All(order.Items, item => Assert.Equal(product.Id, item.ProductId));
+        Assert.All(order.Items, item => Assert.Equal(product.Name, item.ProductName));
+        Assert.All(order.Items, item => Assert.Equal(130m, item.UnitPrice));
+        Assert.All(order.Items, item => Assert.Equal(2, item.Quantity));
+        Assert.All(order.Items, item => Assert.Equal(260m, item.Subtotal));
+        Assert.Equal(520m, order.Total);
+    }
+
+    [Fact]
+    public void AddItem_ShouldPreserveIndividualValues_WhenSameProductIsAddedWithDifferentPrices()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item1 = Assert.Single(order.Items);
+
+        order.AddItem(product, 100m, 3);
+
+        var item2 = order.Items.Single(item => item.Id != item1.Id);
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.All(order.Items, item => Assert.Equal(product.Id, item.ProductId));
+        Assert.Distinct(order.Items.Select(item => item.Id));
+        Assert.Equal(order.Items.First().Id, item1.Id);
+        Assert.Equal(130m, item1.UnitPrice);
+        Assert.Equal(2, item1.Quantity);
+        Assert.Equal(260, item1.Subtotal);
+        Assert.Equal(100m, item2.UnitPrice);
+        Assert.Equal(3, item2.Quantity);
+        Assert.Equal(300, item2.Subtotal);
+        Assert.Equal(560m, order.Total);
+    }
 }
