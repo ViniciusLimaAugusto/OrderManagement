@@ -404,7 +404,7 @@ public class OrderTests
         Assert.Equal(2, order.Items.Count);
         Assert.All(order.Items, item => Assert.Equal(product.Id, item.ProductId));
         Assert.Distinct(order.Items.Select(item => item.Id));
-        Assert.Equal(order.Items.First().Id, item1.Id);
+        Assert.Equal(originalId, item1.Id);
         Assert.Equal(130m, item1.UnitPrice);
         Assert.Equal(2, item1.Quantity);
         Assert.Equal(260m, item1.Subtotal);
@@ -412,5 +412,94 @@ public class OrderTests
         Assert.Equal(3, item2.Quantity);
         Assert.Equal(300m, item2.Subtotal);
         Assert.Equal(560m, order.Total);
+    }
+
+    [Fact]
+    public void AddItem_ShouldThrowOverflowException_WhenItemSubtotalOverflows()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        Assert.Throws<OverflowException>(() => order.AddItem(product, decimal.MaxValue, 2));
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void AddItem_ShouldThrowOverflowException_WhenOrderTotalOverflows()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, decimal.MaxValue, 1);
+
+        var originalItem = order.Items.Single();
+        Guid originalId = originalItem.Id;
+        DateTime? originalUpdated = order.UpdatedAt;
+
+        Assert.Throws<OverflowException>(() => order.AddItem(product, 1m, 1));
+        Assert.Single(order.Items);
+        Assert.Equal(originalId, order.Items.Single().Id);
+        Assert.Equal(product.Id, originalItem.ProductId);
+        Assert.Equal(Decimal.MaxValue, originalItem.UnitPrice);
+        Assert.Equal(1, originalItem.Quantity);
+        Assert.Equal(Decimal.MaxValue, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void AddItem_ShouldAllowItem_WhenTotalReachesDecimalMaxValue()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, decimal.MaxValue - 1m, 1);
+        order.AddItem(product, 1m, 1);
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.Contains(order.Items, item => item.Subtotal == decimal.MaxValue - 1m);
+        Assert.Contains(order.Items, item => item.Subtotal == 1m);
+        Assert.Distinct(order.Items.Select(item => item.Id));
+        Assert.Equal(decimal.MaxValue, order.Total);
+        Assert.NotNull(order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Theory]
+    [InlineData(0, 2, "unitPrice")]
+    [InlineData(-1, 2, "unitPrice")]
+    [InlineData(130, 0, "quantity")]
+    [InlineData(130, -1, "quantity")]
+    public void AddItem_ShouldPreserveExistingItems_WhenAdditionFails(decimal unitPrice,int quantity,string expectedParamName)
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var orderItem = order.Items.Single();
+        Guid originalId = orderItem.Id;
+        DateTime? originalUpdated = order.UpdatedAt;
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(product, unitPrice, quantity));
+
+        var item1 = Assert.Single(order.Items);
+        
+        Assert.Equal(expectedParamName, exception.ParamName);
+        Assert.Equal(originalId, item1.Id);
+        Assert.Equal(product.Id, item1.ProductId);
+        Assert.Equal(product.Name, item1.ProductName);
+        Assert.Equal(130m, item1.UnitPrice);
+        Assert.Equal(2, item1.Quantity);
+        Assert.Equal(260m, item1.Subtotal);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }
