@@ -90,14 +90,14 @@ public class Order
             throw new ArgumentException("ItemId should not be empty", nameof(itemId));
         }
 
-        if (quantity >= 0)
+        if (quantity <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity should not be bellow or equal 0");
         }
 
         if (Status != OrderStatus.Draft)
         {
-            throw new InvalidOperationException("Items can only be removed from draft orders.");
+            throw new InvalidOperationException("Item quantities can only be changed in draft orders");
         }
 
         var item = _items.SingleOrDefault(item => item.Id == itemId);
@@ -112,9 +112,9 @@ public class Order
             return;
         }
 
-        _ = quantity * item.UnitPrice;
+        decimal newSubtotal = item.UnitPrice * quantity;
 
-        _ = Total + item.Subtotal;
+        _ = Total - item.Subtotal + newSubtotal;
 
         item.ChangeQuantity(quantity);
 
