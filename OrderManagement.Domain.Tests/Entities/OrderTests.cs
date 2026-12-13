@@ -743,7 +743,7 @@ public class OrderTests
 
         var remainingItem = Assert.Single(order.Items);
         Assert.DoesNotContain(order.Items, item => item.Id == item1Id);
-        Assert.Contains(order.Items, item => item.Id == item2Id);
+        Assert.Equal(item2Id, remainingItem.Id);
         Assert.Equal(product.Id, remainingItem.ProductId);
         Assert.Equal(product.Name, remainingItem.ProductName);
         Assert.Equal(100m, remainingItem.UnitPrice);
@@ -768,15 +768,103 @@ public class OrderTests
 
         Assert.Throws<InvalidOperationException>(() => order.RemoveItem(product.Id));
 
-        var remaingItem = Assert.Single(order.Items);
-        Assert.Equal(itemId, remaingItem.Id);
-        Assert.Equal(product.Id, remaingItem.ProductId);
-        Assert.Equal(product.Name, remaingItem.ProductName);
-        Assert.Equal(130m, remaingItem.UnitPrice);
-        Assert.Equal(2, remaingItem.Quantity);
-        Assert.Equal(260m, remaingItem.Subtotal);
+        var remainingItem = Assert.Single(order.Items);
+        Assert.Equal(itemId, remainingItem.Id);
+        Assert.Equal(product.Id, remainingItem.ProductId);
+        Assert.Equal(product.Name, remainingItem.ProductName);
+        Assert.Equal(130m, remainingItem.UnitPrice);
+        Assert.Equal(2, remainingItem.Quantity);
+        Assert.Equal(260m, remainingItem.Subtotal);
         Assert.Equal(260m, order.Total);
         Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldPreserveExistingItems_WhenItemIdIsEmpty()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+
+        Guid item1Id = Assert.Single(order.Items, item => item.ProductId == keyboard.Id).Id;
+        Guid item2Id = Assert.Single(order.Items, item => item.ProductId == mouse.Id).Id;
+        DateTime? originalUpdated = order.UpdatedAt;
+
+        var exception = Assert.Throws<ArgumentException>(() => order.RemoveItem(Guid.Empty));
+
+        var itemKeyboard = Assert.Single(order.Items, item => item.ProductId == keyboard.Id);
+        var itemMouse = Assert.Single(order.Items, item => item.ProductId == mouse.Id);
+
+        Assert.Equal("itemId", exception.ParamName);
+        Assert.Equal(2, order.Items.Count);
+        Assert.Contains(order.Items, item => item.Id == item1Id);
+        Assert.Contains(order.Items, item => item.Id == item2Id);
+        Assert.Equal(500m, order.Total);
+        Assert.Equal(130m, itemKeyboard.UnitPrice);
+        Assert.Equal(2, itemKeyboard.Quantity);
+        Assert.Equal(260m, itemKeyboard.Subtotal);
+        Assert.Equal(80m, itemMouse.UnitPrice);
+        Assert.Equal(3, itemMouse.Quantity);
+        Assert.Equal(240m, itemMouse.Subtotal);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldThrowInvalidOperationException_WhenItemWasAlreadyRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+
+        Guid item1Id = Assert.Single(order.Items, item => item.ProductId == keyboard.Id).Id;
+        Guid item2Id = Assert.Single(order.Items, item => item.ProductId == mouse.Id).Id;
+
+        order.RemoveItem(item1Id);
+
+        DateTime? originalUpdated = order.UpdatedAt;
+
+        Assert.Throws<InvalidOperationException>(() => order.RemoveItem(item1Id));
+        var itemRemaining = Assert.Single(order.Items);
+        Assert.Equal(item2Id, itemRemaining.Id);
+        Assert.DoesNotContain(order.Items, item => item.Id == item1Id);
+        Assert.Equal(80m, itemRemaining.UnitPrice);
+        Assert.Equal(3, itemRemaining.Quantity);
+        Assert.Equal(240m, itemRemaining.Subtotal);
+        Assert.Equal(240m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldNotChangeProductStock_WhenItemIsRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 10);
+
+        Guid originalId = order.Items.Single().Id;
+        int originalQuantity = product.StockQuantity;
+        DateTime? originalUpdated = product.UpdatedAt;
+
+        order.RemoveItem(originalId);
+
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Equal(originalQuantity, product.StockQuantity);
+        Assert.Equal(originalUpdated, product.UpdatedAt);
+        Assert.NotNull(order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }
