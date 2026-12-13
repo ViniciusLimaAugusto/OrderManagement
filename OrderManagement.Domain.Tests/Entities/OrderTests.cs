@@ -595,7 +595,7 @@ public class OrderTests
         Assert.Equal(2, order.Items.Count);
         Assert.DoesNotContain(order.Items, item => item.ProductId == itemMouse.Id);
         Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
-        Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
+        Assert.Contains(order.Items, item => item.ProductId == monitor.Id);
         Assert.Equal(1160m, order.Total);
     }
 
