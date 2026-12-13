@@ -433,21 +433,24 @@ public class OrderTests
     {
         var customer = CreateCustomer();
         var order = CreateOrder(customer);
-        var product = CreateProduct();
+        var product1 = CreateProduct();
+        var product2 = CreateProduct("Product test", "Product test description");
 
-        order.AddItem(product, decimal.MaxValue, 1);
+        order.AddItem(product1, decimal.MaxValue, 1);
 
         var originalItem = order.Items.Single();
         Guid originalId = originalItem.Id;
         DateTime? originalUpdated = order.UpdatedAt;
 
-        Assert.Throws<OverflowException>(() => order.AddItem(product, 1m, 1));
-        Assert.Single(order.Items);
-        Assert.Equal(originalId, order.Items.Single().Id);
-        Assert.Equal(product.Id, originalItem.ProductId);
-        Assert.Equal(Decimal.MaxValue, originalItem.UnitPrice);
-        Assert.Equal(1, originalItem.Quantity);
-        Assert.Equal(Decimal.MaxValue, order.Total);
+        Assert.Throws<OverflowException>(() => order.AddItem(product2, 1m, 1));
+
+        var item = Assert.Single(order.Items);
+
+        Assert.Equal(originalId, item.Id);
+        Assert.Equal(product1.Id, item.ProductId);
+        Assert.Equal(decimal.MaxValue, item.UnitPrice);
+        Assert.Equal(1, item.Quantity);
+        Assert.Equal(decimal.MaxValue, order.Total);
         Assert.Equal(originalUpdated, order.UpdatedAt);
     }
 
@@ -457,13 +460,14 @@ public class OrderTests
         var customer = CreateCustomer();
         var order = CreateOrder(customer);
         var product = CreateProduct();
+        var product2 = CreateProduct("Product test", "Product test description");
 
         order.AddItem(product, decimal.MaxValue - 1m, 1);
-        order.AddItem(product, 1m, 1);
+        order.AddItem(product2, 1m, 1);
 
         Assert.Equal(2, order.Items.Count);
-        Assert.Contains(order.Items, item => item.Subtotal == decimal.MaxValue - 1m);
-        Assert.Contains(order.Items, item => item.Subtotal == 1m);
+        Assert.Contains(order.Items, item => item.ProductId == product.Id);
+        Assert.Contains(order.Items, item => item.ProductId == product2.Id);
         Assert.Distinct(order.Items.Select(item => item.Id));
         Assert.Equal(decimal.MaxValue, order.Total);
         Assert.NotNull(order.UpdatedAt);
@@ -475,11 +479,12 @@ public class OrderTests
     [InlineData(-1, 2, "unitPrice")]
     [InlineData(130, 0, "quantity")]
     [InlineData(130, -1, "quantity")]
-    public void AddItem_ShouldPreserveExistingItems_WhenAdditionFails(decimal unitPrice,int quantity,string expectedParamName)
+    public void AddItem_ShouldPreserveExistingItems_WhenAdditionFails(decimal unitPrice, int quantity, string expectedParamName)
     {
         var customer = CreateCustomer();
         var order = CreateOrder(customer);
         var product = CreateProduct();
+        var product2 = CreateProduct("Product test", "Product test description");
 
         order.AddItem(product, 130m, 2);
 
@@ -487,10 +492,10 @@ public class OrderTests
         Guid originalId = orderItem.Id;
         DateTime? originalUpdated = order.UpdatedAt;
 
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(product, unitPrice, quantity));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(product2, unitPrice, quantity));
 
         var item1 = Assert.Single(order.Items);
-        
+
         Assert.Equal(expectedParamName, exception.ParamName);
         Assert.Equal(originalId, item1.Id);
         Assert.Equal(product.Id, item1.ProductId);
@@ -500,6 +505,55 @@ public class OrderTests
         Assert.Equal(260m, item1.Subtotal);
         Assert.Equal(260m, order.Total);
         Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void AddItem_ShouldNotChangeProductStock_WhenItemIsAdded()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        int originalStock = product.StockQuantity;
+        DateTime? originalUpdated = product.UpdatedAt;
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalStock, product.StockQuantity);
+        Assert.Equal(originalUpdated, product.UpdatedAt);
+        Assert.NotNull(order.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(10, 15)]
+    [InlineData(0, 1)]
+    [InlineData(5, 100)]
+    public void AddItem_ShouldAllowItem_WhenProductStockIsInsufficient(int stockQuantity, int quantity)
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct(stockQuantity: stockQuantity);
+
+        DateTime? originalUpdated = product.UpdatedAt;
+
+        order.AddItem(product, 130m, quantity);
+
+        var item = Assert.Single(order.Items);
+
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(130m, item.UnitPrice);
+        Assert.Equal(quantity, item.Quantity);
+        Assert.Equal(130m * quantity, item.Subtotal);
+        Assert.Equal(130m * quantity, order.Total);
+        Assert.Equal(stockQuantity, product.StockQuantity);
+        Assert.Equal(originalUpdated, product.UpdatedAt);
+        Assert.NotNull(order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }
