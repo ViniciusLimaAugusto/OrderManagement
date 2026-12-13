@@ -556,4 +556,118 @@ public class OrderTests
         Assert.NotNull(order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
+
+    [Fact]
+    public void RemoveItem_ShouldRemoveItem_WhenItemExists()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+        Guid originalId = item.Id;
+
+        order.RemoveItem(originalId);
+
+        Assert.Empty(order.Items);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldUpdateTotal_WhenItemIsRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+        var monitor = CreateProduct("Monitor", "Monitor Description", 900m, 1);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+        order.AddItem(monitor, 900m, 1);
+
+        var itemMouse = order.Items.Single(item => item.ProductId == mouse.Id);
+
+        order.RemoveItem(itemMouse.Id);
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.DoesNotContain(order.Items, item => item.ProductId == itemMouse.Id);
+        Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
+        Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
+        Assert.Equal(1160m, order.Total);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldAllowEmptyOrder_WhenLastItemIsRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+
+        order.RemoveItem(item.Id);
+
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.NotNull(order.UpdatedAt);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldUpdateTimestamp_WhenItemIsRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+        Guid originalId = item.Id;
+        DateTime beforeRemove = DateTime.UtcNow;
+
+        order.RemoveItem(originalId);
+
+        DateTime afterRemove = DateTime.UtcNow;
+
+        Assert.NotNull(order.UpdatedAt);
+        Assert.InRange(order.UpdatedAt.Value, beforeRemove, afterRemove);
+        Assert.Equal(DateTimeKind.Utc, order.UpdatedAt.Value.Kind);
+        Assert.Empty(order.Items);
+    }
+
+    [Fact]
+    public void RemoveItem_ShouldPreserveOtherProperties_WhenItemIsRemoved()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var item = Assert.Single(order.Items);
+        Guid originalItemId = item.Id;
+
+        Guid originalOrderId = order.Id;
+        Guid originalCustomerId = order.CustomerId;
+        string originalCustomerName = order.CustomerName;
+        OrderStatus originalStatus = order.Status;
+        DateTime originalCreated = order.CreatedAt;
+
+        order.RemoveItem(originalItemId);
+
+        Assert.Equal(originalOrderId, order.Id);
+        Assert.Equal(originalCustomerId, order.CustomerId);
+        Assert.Equal(originalCustomerName, order.CustomerName);
+        Assert.Equal(originalStatus, order.Status);
+        Assert.Equal(originalCreated, order.CreatedAt);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.NotNull(order.UpdatedAt);
+    }
 }

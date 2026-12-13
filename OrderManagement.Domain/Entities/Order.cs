@@ -58,22 +58,24 @@ public class Order
     {
         if (itemId == Guid.Empty)
         {
-            throw new ArgumentException("ItemId shoud be not empty");
+            throw new ArgumentException(
+                "Item ID cannot be empty.",
+                nameof(itemId)
+            );
         }
 
         if (Status != OrderStatus.Draft)
         {
-            throw new InvalidOperationException("Order status should be Draft");
+            throw new InvalidOperationException("Items can only be removed from draft orders.");
         }
 
 
-        if (!_items.Any(item => item.Id == itemId))
+        var orderItem = _items.SingleOrDefault(item => item.Id == itemId);
+
+        if (orderItem is null)
         {
             throw new InvalidOperationException("Item ID not found.");
         }
-
-
-        var orderItem = _items.Single(item => item.Id == itemId);
 
         _items.Remove(orderItem);
 
