@@ -54,6 +54,33 @@ public class Order
         UpdateTimestamp();
     }
 
+    public void RemoveItem(Guid itemId)
+    {
+        if (itemId == Guid.Empty)
+        {
+            throw new ArgumentException("ItemId shoud be not empty");
+        }
+
+        if (Status != OrderStatus.Draft)
+        {
+            throw new InvalidOperationException("Order status should be Draft");
+        }
+
+
+        if (!_items.Any(item => item.Id == itemId))
+        {
+            throw new InvalidOperationException("Item ID not found.");
+        }
+
+
+        var orderItem = _items.Single(item => item.Id == itemId);
+
+        _items.Remove(orderItem);
+
+        UpdateTimestamp();
+
+    }
+
     private void UpdateTimestamp()
     {
         UpdatedAt = DateTime.UtcNow;
