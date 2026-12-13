@@ -83,6 +83,45 @@ public class Order
 
     }
 
+    public void ChangeItemQuantity(Guid itemId, int quantity)
+    {
+        if (itemId == Guid.Empty)
+        {
+            throw new ArgumentException("ItemId should not be empty", nameof(itemId));
+        }
+
+        if (quantity >= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity should not be bellow or equal 0");
+        }
+
+        if (Status != OrderStatus.Draft)
+        {
+            throw new InvalidOperationException("Items can only be removed from draft orders.");
+        }
+
+        var item = _items.SingleOrDefault(item => item.Id == itemId);
+
+        if (item is null)
+        {
+            throw new InvalidOperationException("Item ID not found.");
+        }
+
+        if (quantity == item.Quantity)
+        {
+            return;
+        }
+
+        _ = quantity * item.UnitPrice;
+
+        _ = Total + item.Subtotal;
+
+        item.ChangeQuantity(quantity);
+
+        UpdateTimestamp();
+
+    }
+
     private void UpdateTimestamp()
     {
         UpdatedAt = DateTime.UtcNow;
