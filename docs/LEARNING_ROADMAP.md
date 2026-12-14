@@ -29,6 +29,10 @@ Status: Fundamentos iniciais concluídos e em consolidação contínua.
 ### Plataforma .NET
 
 - [x] SDK e Runtime.
+- [x] Compatibilidade entre SDK, runtime e Target Framework.
+- [x] Diagnóstico de breaking changes e retorno ao .NET 10 LTS.
+- [x] Configuração de ambiente Ubuntu e Rider.
+- [ ] Versionar global.json para selecionar o SDK .NET 10.
 - [x] Solution e Project.
 - [x] Class Library.
 - [x] Arquivos csproj.
@@ -68,15 +72,15 @@ Status: Fundamentos iniciais concluídos e em consolidação contínua.
 - [x] Introdução à herança e interfaces.
 - [x] Introdução a Generics.
 - [ ] Aplicação prática avançada de Generics.
-- [ ] Collections.
-- [ ] Enums aplicados ao domínio.
-- [ ] LINQ aplicado ao projeto.
+- [x] Collections (aplicação inicial em Order).
+- [x] Enums aplicados ao domínio.
+- [x] LINQ aplicado ao projeto.
 - [ ] Async/Await.
 - [ ] CancellationToken.
 
 ## Fase 02 — Modelagem de domínio
 
-Status: Em desenvolvimento. Product, Customer e OrderItem concluídos. Próxima etapa: Order.
+Status: Em desenvolvimento. Product, Customer e OrderItem concluídos. Order em desenvolvimento.
 
 ### Product
 
@@ -128,19 +132,19 @@ Status: Concluído — 46 casos de teste.
 
 ### Order
 
-Próxima atividade — Etapa 04.
+Atividade atual — Etapa 04. Próximo passo: testes e revisão de ChangeItemQuantity.
 
-- [ ] Definição da responsabilidade da entidade.
-- [ ] Relacionamento com Customer.
-- [ ] Composição de OrderItem.
-- [ ] Collections e Generics.
+- [x] Definição da responsabilidade da entidade.
+- [x] Relacionamento com Customer.
+- [x] Composição de OrderItem.
+- [x] Collections e Generics.
 - [ ] Encapsulamento de coleções e proteção contra alteração direta dos itens.
-- [ ] Adição de itens.
-- [ ] Remoção de itens.
-- [ ] Alteração de quantidades.
-- [ ] Cálculo do valor total e proteção contra overflow.
-- [ ] LINQ.
-- [ ] Modelagem de status utilizando Enums.
+- [x] Adição de itens.
+- [x] Remoção de itens.
+- [ ] Alteração de quantidades (implementada; testes e revisão pendentes).
+- [x] Cálculo do valor total e proteção contra overflow nas operações já testadas.
+- [x] LINQ.
+- [x] Modelagem de status utilizando Enums.
 - [ ] Transições de estado.
 - [ ] Regras para cancelamento.
 - [ ] Validação de clientes ativos.
@@ -321,6 +325,9 @@ Status: Em desenvolvimento contínuo.
 - [x] Fact.
 - [x] Theory.
 - [x] InlineData.
+- [x] Diagnóstico de perda de precisão na conversão double para decimal em testes parametrizados.
+- [x] Diagnóstico de incompatibilidade do analisador xUnit1010 com strings em parâmetros decimal.
+- [x] Ordem expected/actual em Assert.Equal (xUnit2000).
 - [x] Arrange, Act, Assert.
 - [x] Test Factory.
 - [x] Isolamento de testes.
@@ -337,7 +344,7 @@ Status: Em desenvolvimento contínuo.
 - [x] Introdução conceitual a Mutation Testing.
 - [x] Regression Testing.
 - [x] Testes de preservação histórica e efeitos colaterais.
-- [ ] MemberData.
+- [ ] MemberData e TheoryData (somente quando houver necessidade concreta).
 - [ ] Avaliação de Test Factories compartilhadas.
 
 ### Testes avançados
@@ -393,6 +400,6 @@ Este roadmap não representa um cronograma fixo.
 
 A ordem das atividades pode ser ajustada conforme a evolução do projeto e a necessidade de novos conceitos.
 
-O projeto é exclusivamente educacional e não contempla deploy ou infraestrutura de produção.
+O projeto é exclusivamente educacional e não contempla deploy ou infraestrutura de produção. Manter .NET 10 LTS durante o roadmap, priorizar InlineData para cenários simples e não migrar frameworks ou dependências sem justificativa técnica e aprovação do desenvolvedor.
 
 O estado atualizado das atividades está registrado em [PROGRESS.md](PROGRESS.md).
