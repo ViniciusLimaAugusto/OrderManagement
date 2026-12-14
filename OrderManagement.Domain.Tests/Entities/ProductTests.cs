@@ -147,7 +147,7 @@ public class ProductTests
         string originalDescription = product.Description;
         DateTime? updateDate = product.UpdatedAt;
         var exception = Assert.Throws<ArgumentException>(() => product.ChangeDescription(description!));
-        Assert.Equal(exception.ParamName, "description");
+        Assert.Equal("description", exception.ParamName);
         Assert.Equal(product.Description, originalDescription);
         Assert.Equal(product.UpdatedAt, updateDate);
     }
