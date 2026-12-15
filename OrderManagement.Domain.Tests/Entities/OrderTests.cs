@@ -867,4 +867,155 @@ public class OrderTests
         Assert.NotNull(order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldIncreaseQuantity_WhenNewQuantityIsGreater()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 10);
+        
+        Guid itemId = order.Items.Single().Id;
+        
+        order.ChangeItemQuantity(itemId, 5);
+
+        var item = Assert.Single(order.Items);
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(itemId, item.Id);
+        Assert.Equal(5, item.Quantity);
+        Assert.Equal(130m, item.UnitPrice);
+        Assert.Equal(650m, item.Subtotal);
+        Assert.Equal(650m, order.Total);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldDecreaseQuantity_WhenNewQuantityIsLower()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 5);
+        
+        Guid itemId = order.Items.Single().Id;
+        
+        order.ChangeItemQuantity(itemId, 1);
+
+        var item = Assert.Single(order.Items);
+        Assert.Equal(product.Id, item.ProductId);
+        Assert.Equal(itemId, item.Id);
+        Assert.Equal(1, item.Quantity);
+        Assert.Equal(130m, item.UnitPrice);
+        Assert.Equal(130m, item.Subtotal);
+        Assert.Equal(130m, order.Total);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldUpdateTotal_WhenOrderHasMultipleItems()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+        var monitor = CreateProduct("Monitor", "Monitor Description", 900m, 1);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+        order.AddItem(monitor, 900m, 1);
+
+        var idKeyboard = order.Items.Single(item => item.ProductId == keyboard.Id).Id;
+        
+        order.ChangeItemQuantity(idKeyboard, 5);
+        
+        var itemKeyboard =  order.Items.Single(item => item.ProductId == keyboard.Id);
+        var itemMouse =  order.Items.Single(item => item.ProductId == mouse.Id);
+        var itemMonitor =  order.Items.Single(item => item.ProductId == monitor.Id);
+        
+        Assert.Equal(3, order.Items.Count);
+        Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
+        Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
+        Assert.Contains(order.Items, item => item.ProductId == monitor.Id);
+        Assert.Equal(5, itemKeyboard.Quantity);
+        Assert.Equal(650m, itemKeyboard.Subtotal);
+        Assert.Equal(3, itemMouse.Quantity);
+        Assert.Equal(240m, itemMouse.Subtotal);
+        Assert.Equal(1, itemMonitor.Quantity);
+        Assert.Equal(900m, itemMonitor.Subtotal);
+        Assert.Equal(1790m, order.Total);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldUpdateTimestamps_WhenQuantityChanges()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+
+        var itemId = order.Items.Single().Id;
+        var beforeChange = DateTime.UtcNow;
+        
+        order.ChangeItemQuantity(itemId, 5);
+        var afterChange = DateTime.UtcNow;
+
+        var item = Assert.Single(order.Items);
+
+        Assert.NotNull(order.UpdatedAt);
+        Assert.NotNull(item.UpdatedAt);
+        Assert.InRange(item.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.InRange(order.UpdatedAt.Value, beforeChange, afterChange);
+        Assert.Equal(DateTimeKind.Utc, item.UpdatedAt.Value.Kind);
+        Assert.Equal(5, item.Quantity);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldPreserveOtherProperties_WhenQuantityChanges()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+
+        order.AddItem(product, 130m, 2);
+        
+        var itemId = order.Items.Single().Id;
+        var itemProductId =  order.Items.Single().ProductId;
+        var itemProductName =  order.Items.Single().ProductName;
+        var itemUnitPrice = order.Items.Single().UnitPrice;
+        var itemCreated = order.Items.Single().CreatedAt;
+        var itemUpdated = order.Items.Single().UpdatedAt;
+        var itemSubtotal = order.Items.Single().Subtotal;
+        var itemQuantity = order.Items.Single().Quantity;
+        
+        var orderId =  order.Id;
+        var orderCustomerId = order.CustomerId;
+        var orderCustomerName = order.CustomerName;
+        var orderStatus = order.Status;
+        var orderCreated = order.CreatedAt;
+        var orderUpdated = order.UpdatedAt;
+        
+        order.ChangeItemQuantity(itemId, 5);
+
+        var item = Assert.Single(order.Items);
+        
+        Assert.Equal(itemId, item.Id);
+        Assert.Equal(itemProductId, item.ProductId);
+        Assert.Equal(itemProductName, item.ProductName);
+        Assert.Equal(itemUnitPrice, item.UnitPrice);
+        Assert.Equal(itemCreated, item.CreatedAt);
+        Assert.NotEqual(itemUpdated, item.UpdatedAt);
+        Assert.Equal(650m, item.Subtotal);
+        Assert.Equal(5, item.Quantity);
+        Assert.Equal(orderId, order.Id);
+        Assert.Equal(orderCustomerId, order.CustomerId);
+        Assert.Equal(orderCustomerName, order.CustomerName);
+        Assert.Equal(orderStatus, order.Status);
+        Assert.Equal(orderCreated, order.CreatedAt);
+        Assert.Equal(650m, order.Total);
+        Assert.NotEqual(orderUpdated, order.UpdatedAt);
+    }
 }
