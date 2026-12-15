@@ -4,7 +4,7 @@
 ![C%23](https://img.shields.io/badge/Language-C%23-239120)
 ![xUnit](https://img.shields.io/badge/Testing-xUnit-blue)
 ![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
-![Tests](https://img.shields.io/badge/Tests-163%20Passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-215%20Passed-brightgreen)
 
 ## Sobre o projeto
 
@@ -52,7 +52,9 @@ As decisões arquiteturais são introduzidas conforme a necessidade do projeto, 
 - xUnit
 - Git
 - GitHub
-- Visual Studio
+- Visual Studio (Windows) e JetBrains Rider (Ubuntu)
+
+A tentativa de migração para .NET 11 foi revertida devido a mudanças na conversão de double para decimal que afetaram testes parametrizados. O projeto permanece em .NET 10 LTS, priorizando estabilidade e aprendizado.
 
 ### Planejadas
 
@@ -88,13 +90,17 @@ OrderManagement/
 │   ├── Entities/
 │   │   ├── Product.cs
 │   │   ├── Customer.cs
-│   │   └── OrderItem.cs
+│   │   ├── OrderItem.cs
+│   │   └── Order.cs
+│   ├── Enums/
+│   │   └── OrderStatus.cs
 │   └── OrderManagement.Domain.csproj
 ├── OrderManagement.Domain.Tests/
 │   ├── Entities/
 │   │   ├── ProductTests.cs
 │   │   ├── CustomerTests.cs
-│   │   └── OrderItemTests.cs
+│   │   ├── OrderItemTests.cs
+│   │   └── OrderTests.cs
 │   └── OrderManagement.Domain.Tests.csproj
 ├── docs/
 │   ├── LEARNING_ROADMAP.md
@@ -139,10 +145,10 @@ OrderManagement/
 
 ### Pedidos
 
-- [ ] Modelagem de Order.
-- [ ] Adição e remoção de itens.
-- [ ] Alteração de quantidades através do pedido.
-- [ ] Cálculo do valor total.
+- [x] Modelagem inicial de Order.
+- [x] Adição e remoção de itens.
+- [ ] Alteração de quantidades através do pedido (implementada; testes e revisão pendentes).
+- [x] Cálculo do valor total.
 - [ ] Controle de status.
 - [ ] Validação das transições de estado.
 - [ ] Integração com produtos e clientes.
@@ -153,14 +159,15 @@ OrderManagement/
 
 O projeto utiliza xUnit para validar os comportamentos e as invariantes das entidades.
 
-Último resultado informado pelo desenvolvedor: todos os testes executados com sucesso (09/12/2026).
+Última execução local registrada: 14/12/2026, Ubuntu 24.04, SDK 10.0.116, runtime 10.0.16: 215 testes aprovados, zero falhas e zero ignorados; build com um aviso xUnit2000. A ordem do Assert.Equal apontado foi corrigida no código publicado, mas ainda não há nova saída de build registrada.
 
 | Entidade | Casos de teste | Status |
 |---|---:|---|
 | Product | 45 | Aprovado |
 | Customer | 72 | Aprovado |
 | OrderItem | 46 | Aprovado |
-| Total | 163 | Aprovado |
+| Order | 52 | Aprovado |
+| Total | 215 | Aprovado |
 
 Os testes contemplam:
 
@@ -184,7 +191,8 @@ O número de casos não representa uma porcentagem de cobertura de código.
 
 - SDK compatível com .NET 10.
 - Git.
-- Visual Studio, VS Code ou outro editor compatível.
+- Visual Studio (Windows), JetBrains Rider (Ubuntu) ou outro editor compatível.
+- Manter o SDK .NET 10 LTS em ambos os ambientes; recomenda-se versionar global.json para evitar migrações involuntárias.
 
 ### Clonar o repositório
 
@@ -222,7 +230,7 @@ Atualmente, o projeto está na fase de desenvolvimento da camada Domain.
 
 As entidades Product, Customer e OrderItem estão concluídas, incluindo suas respectivas suítes de testes unitários e Code Reviews.
 
-A próxima etapa consiste na modelagem da entidade Order, com estudo de Collections, Generics, LINQ, Enums, composição, encapsulamento de coleções e Aggregate Root.
+Order está em desenvolvimento: criação, adição e remoção de itens, total calculado e status Draft implementados. ChangeItemQuantity está implementado e aguarda testes e revisão. Depois serão trabalhadas as transições de estado e a revisão do agregado.
 
 ## Escopo
 

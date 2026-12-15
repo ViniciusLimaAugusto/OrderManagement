@@ -1,6 +1,6 @@
 # Development and Learning Progress — OMS
 
-Última atualização: 09/12/2026.
+Última atualização: 14/12/2026.
 
 ## Estado atual
 
@@ -8,23 +8,23 @@
 |---|---|
 | Fase atual | Modelagem de domínio |
 | Entidades concluídas | Product, Customer e OrderItem |
-| Entidade atual | Order (a iniciar) |
-| Casos de teste | 163 |
-| Última execução local | Todos os testes aprovados, conforme informado pelo desenvolvedor |
-| Próxima atividade | Modelagem de Order |
+| Entidade atual | Order (em desenvolvimento) |
+| Casos de teste | 215 |
+| Última execução local | 215 aprovados, 0 falhas, 0 ignorados |
+| Próxima atividade | Testes e revisão de ChangeItemQuantity |
 
-O total de 163 casos foi identificado nas revisões do código e no histórico do projeto. O desenvolvedor informou que todos os testes rodaram com sucesso; a saída detalhada do terminal e a quantidade de warnings da última execução não foram registradas.
+A execução local de 14/12/2026 confirmou 215 testes aprovados em Ubuntu com .NET 10. Build bem-sucedido com um aviso xUnit2000; a ordem dos argumentos do Assert.Equal indicado está corrigida no GitHub, mas uma nova execução sem avisos ainda não foi registrada.
 
 ## Ambiente de desenvolvimento
 
-- Sistema operacional: Windows.
-- IDE: Visual Studio.
-- SDK instalado: .NET 11.0.100.
+- Sistemas operacionais: Windows e Ubuntu 24.04.
+- IDEs: Visual Studio (Windows) e JetBrains Rider (Ubuntu).
+- SDK validado no Ubuntu: .NET 10.0.116; runtime 10.0.16.
+- SDK recomendado em ambos os sistemas: .NET 10 LTS, com global.json a versionar.
 - Target Framework: .NET 10 LTS.
-- Terminal: PowerShell.
+- Terminal: PowerShell (Windows) e Bash (Ubuntu).
 - Banco de dados disponível: PostgreSQL local.
 - Framework de testes: xUnit.
-- Diretório local: D:\Projetos\OrderManagement.
 - Branch principal: master.
 - Repositório: https://github.com/ViniciusLimaAugusto/OrderManagement
 
@@ -52,13 +52,17 @@ OrderManagement/
 │   ├── Entities/
 │   │   ├── Product.cs
 │   │   ├── Customer.cs
-│   │   └── OrderItem.cs
+│   │   ├── OrderItem.cs
+│   │   └── Order.cs
+│   ├── Enums/
+│   │   └── OrderStatus.cs
 │   └── OrderManagement.Domain.csproj
 ├── OrderManagement.Domain.Tests/
 │   ├── Entities/
 │   │   ├── ProductTests.cs
 │   │   ├── CustomerTests.cs
-│   │   └── OrderItemTests.cs
+│   │   ├── OrderItemTests.cs
+│   │   └── OrderTests.cs
 │   └── OrderManagement.Domain.Tests.csproj
 ├── docs/
 │   ├── LEARNING_ROADMAP.md
@@ -77,8 +81,8 @@ As camadas Application, Infrastructure e Api ainda não foram implementadas.
 - [x] Testes unitários de Customer.
 - [x] Modelagem de OrderItem.
 - [x] Testes unitários de OrderItem.
-- [ ] Modelagem de Order.
-- [ ] Testes unitários de Order.
+- [x] Modelagem inicial de Order.
+- [ ] Testes unitários de Order (criação, adição e remoção já testadas; ChangeItemQuantity e demais comportamentos pendentes).
 - [ ] Relacionamentos e composição no agregado Order.
 - [ ] Revisão arquitetural da camada Domain.
 
@@ -630,7 +634,7 @@ Próxima etapa: Order.
 | Conclusão de Customer | 45 | 72 | 0 | 117 |
 | Conclusão de OrderItem | 45 | 72 | 46 | 163 |
 
-Última execução: todos os testes aprovados, conforme informado pelo desenvolvedor em 09/12/2026. Total previsto e conferido nas revisões: 163 casos. A saída detalhada do terminal não foi fornecida.
+Última execução: 14/12/2026 — 215/215 testes aprovados no .NET 10, conforme saída local fornecida pelo desenvolvedor. O resultado de 163 casos acima permanece como marco histórico.
 
 ---
 
@@ -792,9 +796,23 @@ OrderItem.ChangeQuantity atualmente é público. Uma coleção somente leitura n
 
 ---
 
-## Próxima atividade — Etapa 04: Order
+## Atividade atual — Etapa 04: Order
 
-Status: A iniciar.
+Status: Em desenvolvimento.
+
+### Progresso confirmado
+
+- Criação de Order com cliente ativo e snapshot de nome.
+- Coleção de itens exposta como IReadOnlyCollection com AsReadOnly.
+- Total calculado por LINQ e status inicial Draft.
+- AddItem e RemoveItem implementados e testados.
+- ChangeItemQuantity implementado, com validação de ID, quantidade, status, idempotência e verificação de overflow antes de modificar o item; testes e Code Review pendentes.
+- Próxima atividade: implementar e revisar testes de ChangeItemQuantity, incluindo preservação de estado, timestamps, limites e ausência de efeitos colaterais.
+- Transições de estado e proteção contra mutação direta dos elementos do agregado permanecem pendentes.
+
+### Registro de ambiente — 14/12/2026
+
+A migração experimental para .NET 11 foi revertida após divergências de precisão na conversão double/decimal e incompatibilidade xUnit1010 ao tentar usar strings com parâmetros decimal no InlineData. Decisão: manter .NET 10 LTS e InlineData simples; usar decimal e literais com sufixo m no corpo dos métodos. Não alterar regras de negócio para mascarar falhas de testes. A configuração pessoal de Git foi isolada localmente e o push foi confirmado, sem alterar credenciais profissionais. global.json e exclusão de .idea/ devem ser verificados antes de considerar a padronização concluída.
 
 ### Objetivo
 
@@ -817,7 +835,7 @@ Esta etapa deve introduzir a aplicação prática de coleções, composição e 
 - Controle de efeitos colaterais.
 - Separação entre domínio e orquestração de casos de uso.
 
-### Decisões de modelagem pendentes
+### Questões de modelagem para revisão (algumas já implementadas)
 
 - Quais propriedades e comportamentos pertencem a Order?
 - Como representar o relacionamento com Customer e validar que o cliente está ativo?
@@ -853,7 +871,7 @@ Essas decisões devem ser discutidas antes da implementação. Não representam 
 - [ ] Atualizar README.md, LEARNING_ROADMAP.md e este documento.
 - [ ] Realizar revisão arquitetural do Domain após a conclusão de Order.
 
-Não iniciar a implementação antes da discussão das decisões de modelagem. Não introduzir Application, Infrastructure, Api, persistência ou deploy nesta etapa.
+Retomar a implementação a partir dos testes de ChangeItemQuantity; revisar as decisões restantes antes de avançar. Não introduzir Application, Infrastructure, Api, persistência ou deploy nesta etapa.
 
 ---
 
