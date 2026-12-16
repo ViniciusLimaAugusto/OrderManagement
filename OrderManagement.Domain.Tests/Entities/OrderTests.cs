@@ -875,7 +875,7 @@ public class OrderTests
         var order = CreateOrder(customer);
         var product = CreateProduct();
 
-        order.AddItem(product, 130m, 10);
+        order.AddItem(product, 130m, 2);
         
         Guid itemId = order.Items.Single().Id;
         
@@ -928,6 +928,8 @@ public class OrderTests
         order.AddItem(monitor, 900m, 1);
 
         var idKeyboard = order.Items.Single(item => item.ProductId == keyboard.Id).Id;
+        var idMouse = order.Items.Single(item => item.ProductId == mouse.Id).Id;
+        var idMonitor = order.Items.Single(item => item.ProductId == monitor.Id).Id;
         
         order.ChangeItemQuantity(idKeyboard, 5);
         
@@ -936,6 +938,9 @@ public class OrderTests
         var itemMonitor =  order.Items.Single(item => item.ProductId == monitor.Id);
         
         Assert.Equal(3, order.Items.Count);
+        Assert.Equal(idKeyboard, itemKeyboard.Id);
+        Assert.Equal(idMouse, itemMouse.Id);
+        Assert.Equal(idMonitor, itemMonitor.Id);
         Assert.Contains(order.Items, item => item.ProductId == keyboard.Id);
         Assert.Contains(order.Items, item => item.ProductId == mouse.Id);
         Assert.Contains(order.Items, item => item.ProductId == monitor.Id);
@@ -971,6 +976,7 @@ public class OrderTests
         Assert.InRange(order.UpdatedAt.Value, beforeChange, afterChange);
         Assert.Equal(DateTimeKind.Utc, item.UpdatedAt.Value.Kind);
         Assert.Equal(5, item.Quantity);
+        Assert.Equal(DateTimeKind.Utc, order.UpdatedAt.Value.Kind);
     }
 
     [Fact]
@@ -982,21 +988,20 @@ public class OrderTests
 
         order.AddItem(product, 130m, 2);
         
-        var itemId = order.Items.Single().Id;
-        var itemProductId =  order.Items.Single().ProductId;
-        var itemProductName =  order.Items.Single().ProductName;
-        var itemUnitPrice = order.Items.Single().UnitPrice;
-        var itemCreated = order.Items.Single().CreatedAt;
-        var itemUpdated = order.Items.Single().UpdatedAt;
-        var itemSubtotal = order.Items.Single().Subtotal;
-        var itemQuantity = order.Items.Single().Quantity;
+        var originalItem = Assert.Single(order.Items);
+        
+        var itemId = originalItem.Id;
+        var itemProductId =  originalItem.ProductId;
+        var itemProductName =  originalItem.ProductName;
+        var itemUnitPrice = originalItem.UnitPrice;
+        var itemCreated = originalItem.CreatedAt;
+        var itemUpdated = originalItem.UpdatedAt;
         
         var orderId =  order.Id;
         var orderCustomerId = order.CustomerId;
         var orderCustomerName = order.CustomerName;
         var orderStatus = order.Status;
         var orderCreated = order.CreatedAt;
-        var orderUpdated = order.UpdatedAt;
         
         order.ChangeItemQuantity(itemId, 5);
 
@@ -1016,6 +1021,114 @@ public class OrderTests
         Assert.Equal(orderStatus, order.Status);
         Assert.Equal(orderCreated, order.CreatedAt);
         Assert.Equal(650m, order.Total);
-        Assert.NotEqual(orderUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldThrowArgumentException_WhenItemIdIsEmpty()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        
+        var exception = Assert.Throws<ArgumentException>(() => order.ChangeItemQuantity(Guid.Empty, 5));
+        Assert.Equal("itemId", exception.ParamName);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-100)]
+    [InlineData(int.MinValue)]
+    public void ChangeItemQuantity_ShouldThrowArgumentOutOfRangeException_WhenQuantityIsInvalid(int quantity)
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        
+        var originalItem = Assert.Single(order.Items);
+        
+        var itemId = originalItem.Id;
+        var itemProductId =  originalItem.ProductId;
+        var itemUnitPrice = originalItem.UnitPrice;
+        var itemUpdated = originalItem.UpdatedAt;
+        
+        var orderUpdated = order.UpdatedAt;
+        
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => order.ChangeItemQuantity(itemId, quantity));
+        
+        var item = Assert.Single(order.Items);
+        
+        Assert.Equal("quantity", exception.ParamName);
+        Assert.Equal(itemProductId, item.ProductId);
+        Assert.Equal(itemUnitPrice, item.UnitPrice);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(260m, item.Subtotal);
+        Assert.Equal(itemUpdated, item.UpdatedAt);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(orderUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldThrowInvalidOperationException_WhenOrderIsEmpty()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        
+        var id = Guid.NewGuid();
+        
+        Assert.Throws<InvalidOperationException>(()  => order.ChangeItemQuantity(id, 5));
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+        Assert.Null(order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldThrowInvalidOperationException_WhenItemDoesNotExist()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80, 3);
+
+        var itemKeyboard = order.Items.Single(item => item.ProductId == keyboard.Id);
+        var itemMouse = order.Items.Single(item => item.ProductId == mouse.Id);
+
+        var idKeyboard = itemKeyboard.Id;
+        var idMouse = itemMouse.Id;
+        var updatedKeyboard = itemKeyboard.UpdatedAt;
+        var updatedMouse = itemMouse.UpdatedAt;
+        var updatedOrder = order.UpdatedAt;
+
+        var newId = Guid.NewGuid();
+
+        Assert.Throws<InvalidOperationException>(() => order.ChangeItemQuantity(newId, 5));
+
+        var keyboardAfterChange = order.Items.Single(item => item.ProductId == keyboard.Id);
+        var mouseAfterChange = order.Items.Single(item => item.ProductId == mouse.Id);
+
+        Assert.Equal(2, order.Items.Count);
+        Assert.Equal(keyboardAfterChange.Id, idKeyboard);
+        Assert.Equal(mouseAfterChange.Id, idMouse); 
+        Assert.Equal(130m, keyboardAfterChange.UnitPrice);
+        Assert.Equal(2, keyboardAfterChange.Quantity);
+        Assert.Equal(260m, keyboardAfterChange.Subtotal);
+        Assert.Equal(80m, mouseAfterChange.UnitPrice);
+        Assert.Equal(3, mouseAfterChange.Quantity);
+        Assert.Equal(240m, mouseAfterChange.Subtotal);
+        Assert.Equal(updatedKeyboard, keyboard.UpdatedAt);
+        Assert.Equal(updatedMouse, mouse.UpdatedAt);
+        Assert.Equal(500m, order.Total);
+        Assert.Equal(updatedOrder, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }
