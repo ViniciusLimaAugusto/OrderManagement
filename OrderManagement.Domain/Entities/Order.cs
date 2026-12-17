@@ -148,6 +148,25 @@ public class Order
         UpdateTimestamp();
     }
 
+    public void Complete()
+    {
+        switch (Status)
+        {
+            case OrderStatus.Draft:
+                throw new InvalidOperationException("Cannot complete your order if it is draft.");
+                break;
+            case OrderStatus.Cancelled:
+                throw new InvalidOperationException("Cannot complete your order if it is cancelled.");
+                break;
+            case OrderStatus.Confirmed:
+                Status = OrderStatus.Completed;
+                UpdateTimestamp();
+                break;
+            case OrderStatus.Completed:
+                return;
+        }
+    }
+
     private void UpdateTimestamp()
     {
         UpdatedAt = DateTime.UtcNow;
