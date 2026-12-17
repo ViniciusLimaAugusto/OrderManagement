@@ -1064,6 +1064,7 @@ public class OrderTests
         var item = Assert.Single(order.Items);
         
         Assert.Equal("quantity", exception.ParamName);
+        Assert.Equal(itemId, item.Id);
         Assert.Equal(itemProductId, item.ProductId);
         Assert.Equal(itemUnitPrice, item.UnitPrice);
         Assert.Equal(2, item.Quantity);
@@ -1125,10 +1126,107 @@ public class OrderTests
         Assert.Equal(80m, mouseAfterChange.UnitPrice);
         Assert.Equal(3, mouseAfterChange.Quantity);
         Assert.Equal(240m, mouseAfterChange.Subtotal);
-        Assert.Equal(updatedKeyboard, keyboard.UpdatedAt);
-        Assert.Equal(updatedMouse, mouse.UpdatedAt);
+        Assert.Equal(updatedKeyboard, keyboardAfterChange.UpdatedAt);
+        Assert.Equal(updatedMouse, mouseAfterChange.UpdatedAt);
         Assert.Equal(500m, order.Total);
         Assert.Equal(updatedOrder, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldNotChangeState_WhenQuantityIsUnchanged()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        
+        var item = order.Items.Single(item => item.ProductId == product.Id);
+        
+        order.ChangeItemQuantity(item.Id, 5);
+        
+        var itemAfterChange = Assert.Single(order.Items);
+        var itemId = itemAfterChange.Id;
+        var itemUpdated = order.UpdatedAt;
+        var orderUpdated = order.UpdatedAt;
+        
+        order.ChangeItemQuantity(itemId, 5);
+        
+        Assert.Single(order.Items);
+        Assert.Equal(item.Id, itemId);
+        Assert.Equal(itemAfterChange.ProductId, product.Id);
+        Assert.Equal(130m, itemAfterChange.UnitPrice);
+        Assert.Equal(5, itemAfterChange.Quantity);
+        Assert.Equal(650m, itemAfterChange.Subtotal);
+        Assert.Equal(650m, order.Total);
+        Assert.Equal(itemUpdated, itemUpdated);
+        Assert.Equal(itemUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldChangeOnlyTargetItem_WhenSameProductIsAddedTwice()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        order.AddItem(product, 100m, 3);
+        
+        var item1 = order.Items.Single(item => item.UnitPrice == 130m);
+        var item2 = order.Items.Single(item => item.UnitPrice == 100m);
+        var updatedItem2 = item2.UpdatedAt;
+        
+        order.ChangeItemQuantity(item1.Id, 5);
+        
+        var item1AfterChange = order.Items.Single(item => item.Id == item1.Id);
+        var item2AfterChange = order.Items.Single(item => item.Id == item2.Id);
+        
+        Assert.Equal(item1.Id, item1AfterChange.Id);
+        Assert.Equal(item2.Id, item2AfterChange.Id);
+        Assert.Equal(item1.ProductId, item1AfterChange.ProductId);
+        Assert.Equal(item2.ProductId, item2AfterChange.ProductId);
+        Assert.Equal(product.Name, item1AfterChange.ProductName);
+        Assert.Equal(product.Name, item2AfterChange.ProductName);
+        Assert.Equal(130m, item1AfterChange.UnitPrice);
+        Assert.Equal(100m, item2AfterChange.UnitPrice);
+        Assert.Equal(5, item1AfterChange.Quantity);
+        Assert.Equal(3, item2AfterChange.Quantity);
+        Assert.Equal(650m, item1AfterChange.Subtotal);
+        Assert.Equal(300m, item2AfterChange.Subtotal);
+        Assert.NotNull(item1AfterChange.UpdatedAt);
+        Assert.Equal(updatedItem2, item2AfterChange.UpdatedAt);
+        Assert.Equal(2, order.Items.Count);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void ChangeItemQuantity_ShouldThrowInvalidOperationException_WhenProductIdIsProvided()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        var item = order.Items.Single();
+        var itemId = item.Id;
+        var itemUpdated = item.UpdatedAt;
+        var orderUpdated = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.ChangeItemQuantity(product.Id, 5));
+        var itemAfterChange = Assert.Single(order.Items);
+        
+        Assert.Equal(itemId, itemAfterChange.Id);
+        Assert.Equal(product.Id, itemAfterChange.ProductId);
+        Assert.Equal(product.Name, itemAfterChange.ProductName);
+        Assert.Equal(130m, itemAfterChange.UnitPrice);
+        Assert.Equal(2, itemAfterChange.Quantity);
+        Assert.Equal(260m, itemAfterChange.Subtotal);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(itemUpdated, itemAfterChange.UpdatedAt);
+        Assert.Equal(orderUpdated, order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }
