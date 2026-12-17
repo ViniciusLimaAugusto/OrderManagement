@@ -1535,6 +1535,63 @@ public class OrderTests
         Assert.Equal(updatedOrder, order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
+
+    [Fact]
+    public void Confirm_ShouldChangeStatusToConfirmed_WhenOrderHasItems()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+
+        var originalCreated = order.CreatedAt;
+        
+        order.Confirm();
+        
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Single(order.Items);
+        Assert.Equal(originalCreated, order.CreatedAt);
+        Assert.Equal(260m, order.Total);
+        Assert.NotNull(order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Confirm_ShouldThrowInvalidOperationException_WhenOrderHasNoItems()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        
+        var originalUpdated =  order.UpdatedAt;
+        var originalCreated =  order.CreatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm());
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m,  order.Total);
+        Assert.Equal(originalCreated, order.CreatedAt);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Confirm_ShouldNotUpdateTimestamp_WhenOrderIsAlreadyConfirmed()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        order.Confirm();
+        
+        var originalUpdated = order.UpdatedAt;
+        
+        order.Confirm();
+        
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Single(order.Items);
+        Assert.Equal(260m, order.Total);
+    }
 }
 
 

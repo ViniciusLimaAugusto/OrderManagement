@@ -141,7 +141,7 @@ public class Order
 
         if (Status == OrderStatus.Draft && !_items.Any())
         {
-            throw new InvalidOperationException("Cannot confirm your order if it is draft.");
+            throw new InvalidOperationException("Cannot confirm an order without items.");
         }
         
         Status = OrderStatus.Confirmed;
