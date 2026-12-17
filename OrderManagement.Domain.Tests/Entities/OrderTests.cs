@@ -1437,4 +1437,104 @@ public class OrderTests
         Assert.NotNull(order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
+
+    [Fact]
+    public void Items_ShouldNotExposeMutableList()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        var items = order.Items;
+        
+        Assert.IsNotType<List<OrderItem>>(items);
+        Assert.Single(items);
+        Assert.Equal(260m, order.Total);
+    }
+
+    [Fact]
+    public void Items_ShouldThrowNotSupportedException_WhenAddingItemExternally()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        var originalItemId = Assert.Single(order.Items).Id;
+        var originalUpdated = order.UpdatedAt;
+
+        var orderItem = new OrderItem(product.Id, product.Name, 100m, 3);
+        
+        var collection = (ICollection<OrderItem>)order.Items;
+        
+        Assert.Throws<NotSupportedException>(() => collection.Add(orderItem));
+        var item = Assert.Single(order.Items);
+        Assert.Equal(originalItemId, item.Id);
+        Assert.DoesNotContain(order.Items, wrongItem => wrongItem.Id == orderItem.Id);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void Items_ShouldThrowNotSupportedException_WhenRemovingItemExternally()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        var orderItem = Assert.Single(order.Items);
+        var originalItemId = orderItem.Id;
+        var originalUpdated = order.UpdatedAt;
+        
+        var collection = (ICollection<OrderItem>)order.Items;
+        
+        Assert.Throws<NotSupportedException>(() => collection.Remove(orderItem));
+        
+        var item = Assert.Single(order.Items);
+        Assert.Equal(originalItemId, item.Id);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(260m, item.Subtotal);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
+
+    [Fact]
+    public void Items_ShouldThrowNotSupportedException_WhenClearingCollectionExternally()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 3);
+
+        order.AddItem(keyboard, 130m, 2);
+        order.AddItem(mouse, 80m, 3);
+        
+        var item1 =  order.Items.Single(item => item.ProductId == keyboard.Id);
+        var item2 = order.Items.Single(item => item.ProductId == mouse.Id);
+        var item1Id = item1.Id;
+        var item2Id =  item2.Id;
+        var updatedOrder = order.UpdatedAt;
+        
+        var collection = (ICollection<OrderItem>)order.Items;
+        
+        Assert.Throws<NotSupportedException>(() => collection.Clear());
+        
+        var item1AfterChange = order.Items.Single(item => item.Id == item1Id);
+        var item2AfterChange = order.Items.Single(item => item.Id == item2Id);
+        
+        Assert.Equal(2, order.Items.Count);
+        Assert.Equal(item1Id, item1AfterChange.Id);
+        Assert.Equal(item2Id, item2AfterChange.Id);
+        Assert.Equal(260m, item1AfterChange.Subtotal);
+        Assert.Equal(240m, item2AfterChange.Subtotal);
+        Assert.Equal(500m, order.Total);
+        Assert.Equal(updatedOrder, updatedOrder);
+        Assert.Equal(OrderStatus.Draft, order.Status);
+    }
 }
+
+
