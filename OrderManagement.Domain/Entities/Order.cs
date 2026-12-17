@@ -184,7 +184,7 @@ public class Order
                 UpdateTimestamp();
                 return;
             default:
-                throw new InvalidOperationException($"Cannot complete order in status '{Status}'.");
+                throw new InvalidOperationException($"Cannot cancel order in status '{Status}'.");
         }
     }
 
