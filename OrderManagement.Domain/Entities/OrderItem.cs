@@ -11,7 +11,7 @@ public class OrderItem
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public OrderItem(Guid productId, string productName, decimal unitPrice, int quantity)
+    internal OrderItem(Guid productId, string productName, decimal unitPrice, int quantity)
     {
         ValidateProductId(productId);
         ValidateUnitPrice(unitPrice);
@@ -65,7 +65,7 @@ public class OrderItem
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void ChangeQuantity(int quantity)
+    internal void ChangeQuantity(int quantity)
     {
         ValidateQuantity(quantity);
 

@@ -1155,8 +1155,7 @@ public class OrderTests
         
         var currentItem = Assert.Single(order.Items);
         
-        Assert.Single(order.Items);
-        Assert.Equal(item.Id, currentItem.Id);
+        Assert.Equal(itemId, currentItem.Id);
         Assert.Equal(product.Id, currentItem.ProductId);
         Assert.Equal(130m, currentItem.UnitPrice);
         Assert.Equal(5, currentItem.Quantity);
