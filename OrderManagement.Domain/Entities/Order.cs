@@ -154,16 +154,37 @@ public class Order
         {
             case OrderStatus.Draft:
                 throw new InvalidOperationException("Cannot complete your order if it is draft.");
-                break;
             case OrderStatus.Cancelled:
                 throw new InvalidOperationException("Cannot complete your order if it is cancelled.");
-                break;
             case OrderStatus.Confirmed:
                 Status = OrderStatus.Completed;
                 UpdateTimestamp();
-                break;
+                return;
             case OrderStatus.Completed:
                 return;
+            default:
+                throw new InvalidOperationException($"Cannot complete order in status '{Status}'.");
+        }
+    }
+
+    public void Cancel()
+    {
+        switch (Status)
+        {
+            case OrderStatus.Completed:
+                throw new InvalidOperationException("Cannot cancel your order if it is completed.");
+            case OrderStatus.Cancelled:
+                return;
+            case OrderStatus.Draft:
+                Status = OrderStatus.Cancelled;
+                UpdateTimestamp();
+                return;
+            case OrderStatus.Confirmed:
+                Status = OrderStatus.Cancelled;
+                UpdateTimestamp();
+                return;
+            default:
+                throw new InvalidOperationException($"Cannot complete order in status '{Status}'.");
         }
     }
 

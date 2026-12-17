@@ -1651,6 +1651,86 @@ public class OrderTests
         Assert.Equal(OrderStatus.Completed, order.Status);
         Assert.Equal(originalUpdated,  order.UpdatedAt);
     }
+
+    [Fact]
+    public void Cancel_ShouldChangeStatusToCancelled_WhenOrderIsDraft()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        
+        var originalCreated = order.CreatedAt;
+        var originalUpdated = order.UpdatedAt;
+        
+        order.Cancel();
+        
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.Single(order.Items);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalCreated, order.CreatedAt);
+        Assert.NotEqual(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Cancel_ShouldChangeStatusToCancelled_WhenOrderIsConfirmed()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        order.Confirm();
+        var originalUpdated = order.UpdatedAt;
+        
+        order.Cancel();
+        
+        Assert.Equal(OrderStatus.Cancelled, order.Status); 
+        Assert.Single(order.Items);
+        Assert.Equal(260m, order.Total);
+        Assert.NotEqual(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Cancel_ShouldNotUpdateTimestamp_WhenOrderIsAlreadyCancelled()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        order.Cancel();
+        
+        var originalUpdated = order.UpdatedAt;
+        
+        order.Cancel();
+        
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.Single(order.Items);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Cancel_ShouldThrowInvalidOperationException_WhenOrderIsCompleted()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 2);
+        order.Confirm();
+        order.Complete();
+        
+        var originalUpdated  = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Cancel());
+        Assert.Equal(OrderStatus.Completed, order.Status);
+        Assert.Single(order.Items);
+        Assert.Equal(260m, order.Total);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
 }
 
 
