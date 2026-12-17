@@ -1532,7 +1532,7 @@ public class OrderTests
         Assert.Equal(260m, item1AfterChange.Subtotal);
         Assert.Equal(240m, item2AfterChange.Subtotal);
         Assert.Equal(500m, order.Total);
-        Assert.Equal(updatedOrder, updatedOrder);
+        Assert.Equal(updatedOrder, order.UpdatedAt);
         Assert.Equal(OrderStatus.Draft, order.Status);
     }
 }

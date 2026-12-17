@@ -121,6 +121,32 @@ public class Order
         UpdateTimestamp();
 
     }
+    
+    public void Confirm()
+    {
+        if (Status == OrderStatus.Confirmed)
+        {
+            return;
+        }
+
+        if (Status == OrderStatus.Completed)
+        {
+            throw new InvalidOperationException("Cannot confirm your order if it is completed.");
+        }
+
+        if (Status == OrderStatus.Cancelled)
+        {
+            throw new InvalidOperationException("Cannot confirm your order if it is cancelled.");
+        }
+
+        if (Status == OrderStatus.Draft && !_items.Any())
+        {
+            throw new InvalidOperationException("Cannot confirm your order if it is draft.");
+        }
+        
+        Status = OrderStatus.Confirmed;
+        UpdateTimestamp();
+    }
 
     private void UpdateTimestamp()
     {
