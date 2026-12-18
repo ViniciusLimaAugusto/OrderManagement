@@ -1546,8 +1546,13 @@ public class OrderTests
         order.AddItem(product, 130m, 2);
 
         var originalCreated = order.CreatedAt;
+
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
         
-        order.Confirm();
+        order.Confirm(products);
         
         Assert.Equal(OrderStatus.Confirmed, order.Status);
         Assert.Single(order.Items);
@@ -1561,11 +1566,17 @@ public class OrderTests
     {
         var customer = CreateCustomer();
         var order = CreateOrder(customer);
+        var product = CreateProduct();
         
         var originalUpdated =  order.UpdatedAt;
         var originalCreated =  order.CreatedAt;
         
-        Assert.Throws<InvalidOperationException>(() => order.Confirm());
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm(products));
         Assert.Equal(OrderStatus.Draft, order.Status);
         Assert.Empty(order.Items);
         Assert.Equal(0m,  order.Total);
@@ -1581,11 +1592,17 @@ public class OrderTests
         var product = CreateProduct();
         
         order.AddItem(product, 130m, 2);
-        order.Confirm();
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
         
         var originalUpdated = order.UpdatedAt;
         
-        order.Confirm();
+        order.Confirm(products);
         
         Assert.Equal(OrderStatus.Confirmed, order.Status);
         Assert.Equal(originalUpdated, order.UpdatedAt);
@@ -1601,7 +1618,13 @@ public class OrderTests
         var product = CreateProduct();
         
         order.AddItem(product, 130m, 2);
-        order.Confirm();
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
         
         var originalCreated = order.CreatedAt;
         var originalUpdated = order.UpdatedAt;
@@ -1642,7 +1665,14 @@ public class OrderTests
         var product = CreateProduct();
         
         order.AddItem(product, 130m, 2);
-        order.Confirm();
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
+        
         order.Complete();
         
         var originalUpdated = order.UpdatedAt;
@@ -1683,7 +1713,13 @@ public class OrderTests
         var product = CreateProduct();
         
         order.AddItem(product, 130m, 2);
-        order.Confirm();
+
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
         var originalUpdated = order.UpdatedAt;
         
         order.Cancel();
@@ -1723,7 +1759,14 @@ public class OrderTests
         var product = CreateProduct();
         
         order.AddItem(product, 130m, 2);
-        order.Confirm();
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
+        
         order.Complete();
         
         var originalUpdated  = order.UpdatedAt;
@@ -1733,6 +1776,158 @@ public class OrderTests
         Assert.Single(order.Items);
         Assert.Equal(260m, order.Total);
         Assert.Equal(originalUpdated, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Confirm_ShouldRemoveStock_WhenOrderIsConfirmed()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 3);
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
+        
+        Assert.Equal(7, product.StockQuantity);
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Equal(390m, order.Total);
+        Assert.NotNull(order.UpdatedAt);
+    }
+
+    [Fact]
+    public void Confirm_ShouldThrowInvalidOperationException_WhenProductIsNotFound()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 3);
+
+        var products = new Dictionary<Guid, Product>();
+        var originalUpdated = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm(products));
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Equal(10, product.StockQuantity);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(390m, order.Total);
+        Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void Confirm_ShouldThrowInvalidOperationException_WhenProductIsInactive()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 3);
+        
+        product.Deactivate();
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        var originalStockQuantity = product.StockQuantity;
+        var originalUpdated = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm(products));
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Equal(originalStockQuantity, product.StockQuantity);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(390m, order.Total);
+        Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void Confirm_ShouldThrowInvalidOperationException_WhenProductHasInsufficientStock()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct(stockQuantity: 2);
+        
+        order.AddItem(product, 130m, 3);
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        var originalStockQuantity = product.StockQuantity;
+        var originalUpdated = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm(products));
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Equal(originalStockQuantity, product.StockQuantity);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(390m, order.Total);
+        Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void Confirm_ShouldNotChangeAnyStock_WhenOneOfMultipleProductsHasInsufficientStock()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 1);
+        
+        order.AddItem(keyboard, 130m, 3);
+        order.AddItem(mouse, 80, 2);
+
+        var products = new Dictionary<Guid, Product>()
+        {
+            { keyboard.Id, keyboard },
+            { mouse.Id, mouse }
+        };
+        
+        var originalMouseStock = mouse.StockQuantity;
+        var originalKeyboardStock = keyboard.StockQuantity;
+        var originalUpdated =  order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Confirm(products));
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Equal(originalKeyboardStock, keyboard.StockQuantity);
+        Assert.Equal(originalMouseStock, mouse.StockQuantity);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Single(order.Items, item => item.ProductId == keyboard.Id);
+        Assert.Single(order.Items, item => item.ProductId == mouse.Id);
+    }
+
+    [Fact]
+    public void Confirm_ShouldNotRemoveStock_WhenOrderIsAlreadyConfirmed()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 3);
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
+        
+        var originalStock = product.StockQuantity;
+        var originalUpdated = order.UpdatedAt;
+        
+        order.Confirm(products);
+        
+        Assert.Equal(originalStock, product.StockQuantity);
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Equal(originalUpdated, order.UpdatedAt);
+        Assert.Equal(390m, order.Total);
+        Assert.Single(order.Items);
     }
 }
 

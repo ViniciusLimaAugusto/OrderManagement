@@ -122,13 +122,16 @@ public class Order
 
     }
     
-    public void Confirm()
+    public void Confirm(IReadOnlyDictionary<Guid, Product> products)
     {
+        
         if (Status == OrderStatus.Confirmed)
         {
             return;
         }
 
+        ArgumentNullException.ThrowIfNull(products);
+        
         if (Status == OrderStatus.Completed)
         {
             throw new InvalidOperationException("Cannot confirm your order if it is completed.");
@@ -142,6 +145,33 @@ public class Order
         if (Status == OrderStatus.Draft && !_items.Any())
         {
             throw new InvalidOperationException("Cannot confirm an order without items.");
+        }
+
+        var productsToUpdate = new List<(Product Product, int Quantity)>();
+
+        foreach (var item in _items)
+        {
+            if (!products.TryGetValue(item.ProductId, out var product))
+            {
+                throw new InvalidOperationException($"Cannot find '{item.ProductName}'");
+            }
+
+            if (!product.IsActive)
+            {
+                throw new InvalidOperationException("Cannot confirm order with an inactive item.");
+            }
+            
+            if (product.StockQuantity < item.Quantity)
+            {
+                throw new InvalidOperationException($"Insufficient stock for product '{item.ProductName}'.");
+            }
+            
+            productsToUpdate.Add((product, item.Quantity));
+        }
+
+        foreach (var item in productsToUpdate)
+        {
+            item.Product.RemoveStock(item.Quantity);
         }
         
         Status = OrderStatus.Confirmed;
