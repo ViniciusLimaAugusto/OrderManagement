@@ -197,7 +197,7 @@ public class Order
         }
     }
 
-    public void Cancel()
+    public void Cancel(IReadOnlyDictionary<Guid, Product> products)
     {
         switch (Status)
         {
@@ -210,6 +210,28 @@ public class Order
                 UpdateTimestamp();
                 return;
             case OrderStatus.Confirmed:
+                
+                ArgumentNullException.ThrowIfNull(products);
+                
+                var productsToUpdate = new List<(Product Product, int Quantity)>();
+
+                foreach (var item in _items)
+                {
+                    if (!products.TryGetValue(item.ProductId, out var product))
+                    {
+                        throw new InvalidOperationException($"Cannot find '{item.ProductName}'");
+                    }
+                    
+                    _ = checked(product.StockQuantity + item.Quantity);
+                    
+                    productsToUpdate.Add((product, item.Quantity));
+                }
+
+                foreach (var item in productsToUpdate)
+                {
+                   item.Product.AddStock(item.Quantity);
+                }
+                
                 Status = OrderStatus.Cancelled;
                 UpdateTimestamp();
                 return;
