@@ -2045,6 +2045,102 @@ public class OrderTests
         Assert.Equal(390m, order.Total);
         Assert.Single(order.Items);
     }
+
+    [Fact]
+    public void Cancel_ShouldRestoreAllStocks_WhenOrderHasMultipleProducts()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 5);
+        
+        order.AddItem(keyboard, 130m, 3);
+        order.AddItem(mouse, 80, 2);
+
+        var products = new Dictionary<Guid, Product>()
+        {
+            { keyboard.Id, keyboard },
+            { mouse.Id, mouse }
+        };  
+        
+        order.Confirm(products);
+        
+        order.Cancel(products);
+        
+        Assert.Equal(10, keyboard.StockQuantity);
+        Assert.Equal(5, mouse.StockQuantity);
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.Equal(2, order.Items.Count);
+        Assert.Equal(550m, order.Total);
+        Assert.NotNull(keyboard.UpdatedAt);
+        Assert.NotNull(mouse.UpdatedAt);
+    }
+
+    [Fact]
+    public void Cancel_ShouldThrowInvalidOperationException_WhenProductIsNotFound()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var product = CreateProduct();
+        
+        order.AddItem(product, 130m, 3);
+        
+        var products = new Dictionary<Guid, Product>()
+        {
+            { product.Id, product }
+        };
+        
+        order.Confirm(products);
+
+        var originalTimeProduct = product.UpdatedAt;
+        var originalTimeOrder = order.UpdatedAt;
+        
+        Assert.Throws<InvalidOperationException>(() => order.Cancel(new Dictionary<Guid, Product>()));
+        Assert.Equal(7, product.StockQuantity);
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Equal(originalTimeOrder, order.UpdatedAt);
+        Assert.Equal(originalTimeProduct, product.UpdatedAt);
+        Assert.Equal(390m, order.Total);
+        Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void Cancel_ShouldNotChangeAnyStock_WhenOneOfMultipleProductsIsNotFound()
+    {
+        var customer = CreateCustomer();
+        var order = CreateOrder(customer);
+        var keyboard = CreateProduct();
+        var mouse = CreateProduct("Mouse", "Mouse Description", 80m, 5);
+        
+        order.AddItem(keyboard, 130m, 3);
+        order.AddItem(mouse, 80, 2);
+
+        var products = new Dictionary<Guid, Product>()
+        {
+            { keyboard.Id, keyboard },
+            { mouse.Id, mouse }
+        };  
+        
+        order.Confirm(products);
+
+        var originalOrderTime = order.UpdatedAt;
+        var originalKeyboardTime = keyboard.UpdatedAt;
+        var originalMouseTime = mouse.UpdatedAt;
+
+        var invalidProducts = new Dictionary<Guid, Product>()
+        {
+            { keyboard.Id, keyboard }
+        };
+        
+        Assert.Throws<InvalidOperationException>(() => order.Cancel(invalidProducts));
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+        Assert.Equal(originalOrderTime, order.UpdatedAt);
+        Assert.Equal(originalKeyboardTime, keyboard.UpdatedAt);
+        Assert.Equal(originalMouseTime, mouse.UpdatedAt);
+        Assert.Equal(7, keyboard.StockQuantity);
+        Assert.Equal(3, mouse.StockQuantity);
+        Assert.Equal(550m, order.Total);
+    }
 }
 
 
